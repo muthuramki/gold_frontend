@@ -18,8 +18,8 @@ import Sales from "../Components/Sales/Sales";
 import CustomerPage from "../pages/Customer";
 import Customer from "../Components/Customers/Customer";
 import ReportPage from "../pages/Report";
-import SettingsPage from "../pages/Settings"
-
+import SettingsPage from "../pages/Settings";
+import SupDashboard from "../pages/sup_dashboard";
 export default function AppRoutes() {
   return (
     <BrowserRouter>
@@ -28,6 +28,7 @@ export default function AppRoutes() {
 
         <Route element={<ProtectedLayout />}>
           <Route path="/branch_dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<SupDashboard />} />
           <Route path="/gold_rate" element={<GoldRatePage />} />
           <Route path="/schemes" element={<SchemesPage />} />
           <Route path="/reports" element={<ReportPage />} />
