@@ -18,7 +18,7 @@ export default function DashboardPage() {
     `${user?.first_name || ""} ${user?.last_name || ""}`.trim() || "User";
 
   return (
-    <>
+    <div className="space-y-6">
       {/* Greeting + Action Buttons */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
@@ -28,7 +28,7 @@ export default function DashboardPage() {
 
           <p className="text-xs font-medium text-stone-400 mt-1">
             {formatLongDate()}
-            {" · "}Here's your store overview
+            {" · "}Here&apos;s your store overview
           </p>
         </div>
 
@@ -55,26 +55,21 @@ export default function DashboardPage() {
       {/* Stat Cards */}
       <StatCard />
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 flex flex-col">
+      {/* Combined Grid: Left column (Branch + Sales) | Right column (GoldSilver + Scheme + Product) */}
+      <div className="grid grid-cols-1 xl:grid-cols-[2fr_1.2fr] gap-6 items-start">
+        {/* LEFT COLUMN */}
+        <div className="flex flex-col gap-6 min-w-0">
           <BranchRow />
-        </div>
-        <div className="flex flex-col gap-6">
-          <GoldSilverRate />
-          <SchemeRow />
-        </div>
-      </div>
-
-      {/* Bottom Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 flex flex-col">
           <SalesChart />
         </div>
-        <div className="flex flex-col">
+
+        {/* RIGHT COLUMN */}
+        <div className="flex flex-col gap-6 min-w-0">
+          <GoldSilverRate />
+          <SchemeRow />
           <ProductRow />
         </div>
       </div>
-    </>
+    </div>
   );
 }

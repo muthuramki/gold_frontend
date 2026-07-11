@@ -29,7 +29,7 @@ export default function SalesChart() {
         </div>
       </div>
 
-      <div className="relative flex-1 min-h-55">
+      <div className="relative flex-1 min-h-[220px]">
         {/* Y Axis labels */}
         <div className="absolute left-0 top-0 h-full flex flex-col justify-between pb-8 text-[9px] font-medium text-stone-300">
           <span>60L</span>
@@ -40,7 +40,7 @@ export default function SalesChart() {
 
         {/* Chart SVG */}
         <div className="ml-7 h-full relative">
-          <svg viewBox="0 0 540 180" className="w-full h-47.5 overflow-visible" preserveAspectRatio="none">
+          <svg viewBox="0 0 540 180" className="w-full h-[190px] overflow-visible" preserveAspectRatio="none">
             {/* Grid Lines */}
             {[0, 45, 90, 135].map((y) => (
               <line key={y} x1="0" y1={y} x2="540" y2={y} stroke="#F2EDE4" strokeWidth="1" />

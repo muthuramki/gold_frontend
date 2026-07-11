@@ -69,7 +69,7 @@ export default function Login() {
 
       if (roleNames.includes("SUPER_ADMIN")) {
         navigate("/dashboard");
-      } else if (roleNames.includes("BRANCH_ADMIN")) {
+      } else if (roleNames.includes("SHOP_ADMIN")) {
         navigate("/branch_dashboard"); 
       } else {
         localStorage.removeItem("access_token");

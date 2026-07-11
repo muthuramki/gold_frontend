@@ -9,14 +9,14 @@ const PRODUCTS = [
 // ── Sub-component ────────────────────────────────────────────────────────────
 function ProductItem({ name, sub, price, sold }) {
   return (
-    <div className="bg-amber-50 rounded-xl px-5 py-4 flex items-center justify-between min-w-0">
-      <div className="min-w-0 pr-2">
-        <p className="text-sm font-extrabold text-stone-800">{name}</p>
-        <p className="text-xs font-medium text-stone-400 mt-0.5">{sub}</p>
+    <div className="bg-amber-50 rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
+      <div className="min-w-0">
+        <p className="text-xs font-extrabold text-stone-800 whitespace-nowrap">{name}</p>
+        <p className="text-[10px] font-medium text-stone-400 mt-0.5 whitespace-nowrap">{sub}</p>
       </div>
       <div className="text-right shrink-0">
-        <p className="text-sm font-extrabold text-yellow-600 leading-none">{price}</p>
-        <p className="text-xs font-medium text-stone-400 mt-1.5">{sold}</p>
+        <p className="text-xs font-extrabold text-yellow-600 leading-none whitespace-nowrap">{price}</p>
+        <p className="text-[10px] font-medium text-stone-400 mt-1.5 whitespace-nowrap">{sold}</p>
       </div>
     </div>
   );
@@ -25,8 +25,8 @@ function ProductItem({ name, sub, price, sold }) {
 // ── Export: renders full products card ───────────────────────────────────────
 export default function ProductRow() {
   return (
-    <div className="bg-white rounded-2xl border border-amber-100 px-6 py-6 shadow-sm h-full flex flex-col">
-      <div className="flex items-center justify-between mb-5">
+    <div className="bg-white rounded-2xl border border-amber-100 px-6 py-6 shadow-sm">
+      <div className="flex items-center justify-between mb-3">
         <div>
           <h2 className="text-base font-extrabold text-stone-800">Top Selling Products</h2>
           <p className="text-xs font-medium text-stone-400 mt-1">Best performers this month</p>
@@ -35,7 +35,7 @@ export default function ProductRow() {
           + New Product
         </button>
       </div>
-      <div className="flex flex-col gap-3 flex-1">
+      <div className="flex flex-col gap-3">
         {PRODUCTS.map((product, i) => (
           <ProductItem key={i} {...product} />
         ))}

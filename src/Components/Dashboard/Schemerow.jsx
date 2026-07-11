@@ -10,26 +10,26 @@ const SCHEMES = [
 const STATUS_STYLES = {
   Active: "bg-emerald-50 text-emerald-500",
   Ending: "bg-red-50 text-red-500",
-  New:    "bg-orange-50 text-yellow-600",
+  New:    "bg-amber-50 text-yellow-600",
 };
 
 // ── Sub-component ────────────────────────────────────────────────────────────
 function SchemeItem({ name, duration, enrolled, status, dotColor }) {
   return (
-    <div className="bg-amber-50 rounded-xl px-5 py-4 flex items-center justify-between min-w-0">
-      <div className="flex items-center gap-4 min-w-0">
+    <div className="bg-amber-50 rounded-xl px-4 py-3.5 flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2.5 min-w-0">
         <div className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
-        <div className="min-w-0">
-          <p className="text-sm font-extrabold text-stone-800">{name}</p>
-          <p className="text-xs font-medium text-stone-400 mt-0.5">{duration}</p>
+        <div>
+          <p className="text-xs font-extrabold text-stone-800 whitespace-nowrap">{name}</p>
+          <p className="text-[10px] font-medium text-stone-400 mt-0.5 whitespace-nowrap">{duration}</p>
         </div>
       </div>
-      <div className="flex items-center gap-4 shrink-0 ml-2">
+      <div className="flex items-center gap-3 shrink-0">
         <div className="text-center">
-          <p className="text-sm font-extrabold text-yellow-600 leading-none">{enrolled}</p>
-          <p className="text-[10px] font-medium text-stone-400 mt-1">Enrolled</p>
+          <p className="text-xs font-extrabold text-yellow-600 leading-none">{enrolled}</p>
+          <p className="text-[9px] font-medium text-stone-400 mt-1">Enrolled</p>
         </div>
-        <span className={`text-xs font-extrabold px-3.5 py-1 rounded-full ${STATUS_STYLES[status]}`}>
+        <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full whitespace-nowrap ${STATUS_STYLES[status]}`}>
           {status}
         </span>
       </div>
@@ -40,7 +40,7 @@ function SchemeItem({ name, duration, enrolled, status, dotColor }) {
 // ── Export: renders full schemes card ────────────────────────────────────────
 export default function SchemeRow() {
   return (
-    <div className="bg-white rounded-2xl border border-amber-100 px-6 py-6 shadow-sm flex-1">
+    <div className="bg-white rounded-2xl border border-amber-100 px-6 py-6 shadow-sm">
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-base font-extrabold text-stone-800">Active Schemes</h2>

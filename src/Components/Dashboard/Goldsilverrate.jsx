@@ -12,7 +12,7 @@ const RATES = [
     price: "₹1,450",
     unit: "/ 10 gram",
     change: "+₹120 vs yesterday",
-    bg: "bg-neutral-400",
+    bg: "bg-neutral-500",
   },
 ];
 

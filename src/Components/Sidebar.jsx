@@ -17,8 +17,8 @@ import Logout from "../assets/Icon/logout.svg";
 const navMain = [
   { label: "Dashboard", icon: Dashboard, to: "/branch_dashboard" },
   { label: "Branches", icon: Branch, to: "/branches" },
-  { label: "Sales Persons", icon: SalesPerson, to: "/sales-persons" },
   { label: "Products", icon: Product, to: "/products" },
+  { label: "Sales Persons", icon: SalesPerson, to: "/sales_persons" },
   { label: "Schemes", icon: Scheme, to: "/schemes"},
 ];
 
