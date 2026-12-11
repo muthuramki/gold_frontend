@@ -14,3 +14,13 @@ export async function updateOffer(offerId, payload) {
   const response = await api.put(`/api/v1/offers/${offerId}`, payload)
   return response.data?.data || {}
 }
+
+export async function setOfferStatus(offerId, status) {
+  const response = await api.patch(`/api/v1/offers/${offerId}/status`, { status })
+  return response.data?.data || {}
+}
+
+export async function deleteOffer(offerId) {
+  const response = await api.delete(`/api/v1/offers/${offerId}`)
+  return response.data?.data || {}
+}

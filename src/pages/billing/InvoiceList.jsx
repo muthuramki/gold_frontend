@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
 import { getInvoices } from "../../services/billing";
 import { useDebounced, useLoad } from "../../hooks/useLoad";
@@ -17,9 +17,18 @@ const PAGE_SIZE = 20;
 
 export default function InvoiceList() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") || "";
+  const [search, setSearch] = useState(urlSearch);
+  const [lastUrlSearch, setLastUrlSearch] = useState(urlSearch);
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  // the header search box navigates here with ?search=
+  if (urlSearch !== lastUrlSearch) {
+    setLastUrlSearch(urlSearch);
+    setSearch(urlSearch);
+    setPage(1);
+  }
   const debounced = useDebounced(search.trim(), 350);
   const { data, loading, error, reload } = useLoad(
     () => getInvoices({ search: debounced || undefined, payment_status: status || undefined, page, page_size: PAGE_SIZE }),

@@ -35,10 +35,8 @@ const authSlice = createSlice({
       state.refreshToken = null;
       state.isLoggedIn = false;
 
-      //  clear browser storage
-      localStorage.removeItem("access_token");
-      localStorage.removeItem("refresh_token");
-      localStorage.removeItem("user");
+      //  clear browser storage (tokens, cached user, customer cart)
+      ["access_token", "refresh_token", "user", "gold_cart"].forEach((key) => localStorage.removeItem(key));
     },
   },
 });
