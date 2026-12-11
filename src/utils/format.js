@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config";
 // Shared formatting helpers (Indian number system).
 
 const inrFormatter = new Intl.NumberFormat("en-IN", {
@@ -60,7 +61,7 @@ export function apiError(err, fallback = "Something went wrong") {
 export function assetUrl(path) {
   if (!path) return "";
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
-  const base = String(import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+  const base = API_BASE_URL;
   return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
