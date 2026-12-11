@@ -5,7 +5,7 @@ import ThunderIcon from "../../assets/Icon/Thunder.svg"
 import RevenueIcon from "../../assets/Icon/toller_money.svg"
 import PhoneIcon from "../../assets/Icon/Phone.svg"
 import FilterIcon from "../../assets/Icon/Hamburger.svg"
-import PlusIcon from "../../assets/Icon/plus.svg"
+import PlusIcon from "../../assets/Icon/Plus.svg"
 import { getStaff, getStaffSummary } from "../../services/staff"
 import { getBranches } from "../../services/branches"
 
