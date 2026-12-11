@@ -6,7 +6,7 @@ import CustomerIcon from "../../assets/Icon/Customer_brown.svg"
 import StaffIcon from "../../assets/Icon/staff.svg"
 import SchemeIcon from "../../assets/Icon/Scheme.svg"
 import PlusIcon from "../../assets/Icon/plus.svg"
-import EditIcon from "../../assets/Icon/edit.svg"
+import EditIcon from "../../assets/Icon/Edit.svg"
 import HomeIcon from "../../assets/Icon/HomeWhite.svg"
 import { getBranchDeepDetail } from "../../services/branches"
 
