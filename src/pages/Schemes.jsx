@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import SchemeIcon from "../assets/Icon/Scheme.svg";
+import SchemeIcon from "../assets/Icon/scheme.svg";
 import EnrolledIcon from "../assets/Icon/Customer_brown.svg";
 import CollectionIcon from "../assets/Icon/toller_money.svg";
 import MaturingIcon from "../assets/Icon/staff.svg";
