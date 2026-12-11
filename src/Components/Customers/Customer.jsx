@@ -1,221 +1,196 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import CustomerIcon from "../../assets/Icon/Customer_brown.svg";
-import FilterIcon from "../../assets/Icon/Hamburger.svg";
-import PlusIcon from "../../assets/Icon/plus.svg";
-
-// ── Icons ─────────────────────────────────────────────────────────────────────
-const UpIcon = () => (
-  <svg
-    width="10" height="10" viewBox="0 0 24 24"
-    fill="none" stroke="currentColor" strokeWidth="2.5"
-    strokeLinecap="round" strokeLinejoin="round"
-  >
-    <polyline points="18 15 12 9 6 15" />
-  </svg>
-);
-
-// ── Data ──────────────────────────────────────────────────────────────────────
-const STATS = [
-  { label: "TOTAL CUSTOMERS",         value: "5,190", change: "+234 this month",     icon: CustomerIcon },
-  { label: "NEW THIS MONTH",          value: "234",   change: "+17% growth",          icon: CustomerIcon },
-  { label: "ACTIVE SCHEME MEMBERS",   value: "281",   change: "+5 this month",        icon: CustomerIcon },
-  { label: "INACTIVE SCHEME MEMBERS", value: "18",    change: "2 renewed this month", icon: CustomerIcon },
-];
-
-const BRANCHES = ["All Branches", "Anna Nagar (1284)", "T. Nagar (2106)", "OMR (876)"];
-
-const CUSTOMERS = [
-  { id: 1, initials: "LR", color: "bg-[#F5E4BE]", name: "Lakshmi R.",  code: "CUS-1001", branch: "Anna Nagar", branchKey: "Anna Nagar (1284)", phone: "98400-12345", purchase: "₹4,82,000", visit: "Apr 25, 2026", scheme: "Gold Savings",    type: "VIP"     },
-  { id: 2, initials: "SK", color: "bg-[#DBEAFE]", name: "Senthil K.",  code: "CUS-1002", branch: "T. Nagar",   branchKey: "T. Nagar (2106)",   phone: "99400-56789", purchase: "₹2,18,500", visit: "Apr 27, 2026", scheme: "Bride's Gold",   type: "Regular" },
-  { id: 3, initials: "PM", color: "bg-[#DCFCE7]", name: "Preethi M.", code: "CUS-1003", branch: "OMR Branch", branchKey: "OMR (876)",          phone: "90400-11223", purchase: "₹86,400",   visit: "Apr 20, 2026", scheme: "—",              type: "New"     },
-  { id: 4, initials: "AV", color: "bg-[#E5E7EB]", name: "Arjun V.",   code: "CUS-1004", branch: "T. Nagar",   branchKey: "T. Nagar (2106)",   phone: "87400-88990", purchase: "₹1,24,000", visit: "Apr 26, 2026", scheme: "Silver Loyalty", type: "Regular" },
-  { id: 5, initials: "KA", color: "bg-[#FECACA]", name: "Kavitha A.", code: "CUS-1005", branch: "Anna Nagar", branchKey: "Anna Nagar (1284)", phone: "96400-22334", purchase: "₹3,56,400", visit: "Mar 15, 2026", scheme: "Gold Savings",    type: "VIP"     },
-  { id: 6, initials: "NO", color: "bg-[#DBEAFE]", name: "Nisha O.",   code: "CUS-1006", branch: "Coimbatore", branchKey: null,                 phone: "94400-55667", purchase: "₹28,000",   visit: "Apr 27, 2026", scheme: "—",              type: "New"     },
-];
-
-const SCHEME_STYLES = {
-  "Gold Savings":   "bg-emerald-50 text-emerald-600",
-  "Bride's Gold":   "bg-amber-50 text-amber-600",
-  "Silver Loyalty": "bg-teal-50 text-teal-600",
-};
+import { useEffect, useMemo, useState } from "react"
+import { useNavigate } from "react-router-dom"
+import CustomerIcon from "../../assets/Icon/Customer_brown.svg"
+import FilterIcon from "../../assets/Icon/Hamburger.svg"
+import PlusIcon from "../../assets/Icon/plus.svg"
+import { getBranches } from "../../services/branches"
+import { getCustomers, getCustomersSummary } from "../../services/customers"
 
 const TYPE_STYLES = {
-  VIP:     "bg-[#FFF4D8] text-[#C8952E]",
-  Regular: "bg-blue-50 text-blue-500",
-  New:     "bg-stone-100 text-stone-500",
-};
+  VIP: "bg-[#FFF4D8] text-[#C8952E]",
+  REGULAR: "bg-blue-50 text-blue-500",
+  NEW: "bg-stone-100 text-stone-500",
+}
 
-const TABS = ["All (6)", "VIP (2)", "Regular (2)", "New (2)"];
-const TAB_FILTERS = [null, "VIP", "Regular", "New"];
+const SCHEME_STYLES = { default: "bg-emerald-50 text-emerald-600" }
 
-// ── Component ─────────────────────────────────────────────────────────────────
+function formatCurrency(value) {
+  return `₹${Number(value || 0).toLocaleString("en-IN")}`
+}
+
+function formatDate(value) {
+  if (!value) return "-"
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "-"
+  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+}
+
+function getInitials(name) {
+  if (!name) return "NA"
+  const parts = name.trim().split(" ")
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+}
+
 export default function CustomersPage() {
-  const [activeBranch, setActiveBranch] = useState("All Branches");
-  const [activeTab, setActiveTab] = useState(0);
-  const navigate = useNavigate();
+  const navigate = useNavigate()
+  const [summary, setSummary] = useState({ total_customers: 0, new_this_month: 0, active_scheme_members: 0, inactive_scheme_members: 0 })
+  const [customers, setCustomers] = useState([])
+  const [branchOptions, setBranchOptions] = useState([])
+  const [activeBranchId, setActiveBranchId] = useState(null)
+  const [activeTab, setActiveTab] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize] = useState(10)
+  const [pagination, setPagination] = useState({ total: 0, page: 1, page_size: 10, total_pages: 0, type_counts: { all: 0, vip: 0, regular: 0, new: 0 } })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
 
-  const filtered = CUSTOMERS.filter((c) => {
-    const branchMatch = activeBranch === "All Branches" || c.branchKey === activeBranch;
-    const typeMatch = TAB_FILTERS[activeTab] === null || c.type === TAB_FILTERS[activeTab];
-    return branchMatch && typeMatch;
-  });
+  useEffect(() => {
+    getCustomersSummary().then((res) => setSummary(res || {})).catch(() => {})
+    getBranches({ page: 1, page_size: 100 }).then((res) => setBranchOptions(Array.isArray(res?.items) ? res.items : [])).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    let mounted = true
+    async function loadCustomers() {
+      setLoading(true)
+      setError("")
+      try {
+        const typeFilters = [null, "VIP", "REGULAR", "NEW"]
+        const params = { page, page_size: pageSize }
+        if (typeFilters[activeTab]) params.type = typeFilters[activeTab]
+        if (activeBranchId !== null) params.branch_id = activeBranchId
+        const payload = await getCustomers(params)
+        if (!mounted) return
+        setCustomers(Array.isArray(payload?.customers) ? payload.customers : [])
+        setPagination({
+          total: Number(payload?.total || 0),
+          page: Number(payload?.page || page),
+          page_size: Number(payload?.page_size || pageSize),
+          total_pages: Number(payload?.total_pages || 0),
+          type_counts: payload?.type_counts || { all: 0, vip: 0, regular: 0, new: 0 },
+        })
+      } catch {
+        if (mounted) setError("Unable to load customers right now")
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+    loadCustomers()
+    return () => {
+      mounted = false
+    }
+  }, [activeTab, activeBranchId, page, pageSize])
+
+  const tabs = useMemo(() => ([
+    `All (${pagination.type_counts?.all || 0})`,
+    `VIP (${pagination.type_counts?.vip || 0})`,
+    `Regular (${pagination.type_counts?.regular || 0})`,
+    `New (${pagination.type_counts?.new || 0})`,
+  ]), [pagination.type_counts])
+
+  const branchPills = useMemo(() => {
+    const items = [{ id: null, label: "All Branches" }]
+    branchOptions.forEach((branch) => items.push({ id: branch.id, label: branch.branch_name || "Unknown" }))
+    return items
+  }, [branchOptions])
+
+  const stats = [
+    { label: "TOTAL CUSTOMERS", value: Number(summary.total_customers || 0).toLocaleString("en-IN"), change: `${summary.new_this_month || 0} this month`, icon: CustomerIcon },
+    { label: "NEW THIS MONTH", value: Number(summary.new_this_month || 0).toLocaleString("en-IN"), change: "Latest onboardings", icon: CustomerIcon },
+    { label: "ACTIVE SCHEME MEMBERS", value: Number(summary.active_scheme_members || 0).toLocaleString("en-IN"), change: "Enrolled and active", icon: CustomerIcon },
+    { label: "INACTIVE SCHEME MEMBERS", value: Number(summary.inactive_scheme_members || 0).toLocaleString("en-IN"), change: "Not in active plans", icon: CustomerIcon },
+  ]
 
   return (
     <div className="min-h-screen px-4 py-5 font-sans">
       <div className="max-w-287.5 mx-auto flex flex-col gap-4">
-
-        {/* Page Header */}
         <div className="flex items-start justify-between mb-1">
           <div>
             <h1 className="text-xl font-extrabold text-stone-800">Customers</h1>
-            <p className="text-xs font-medium text-stone-400 mt-1">
-              All customer records across branches
-            </p>
+            <p className="text-xs font-medium text-stone-400 mt-1">All customer records across branches</p>
           </div>
           <div className="flex items-center gap-3">
             <button className="flex items-center gap-2 px-4 py-2 bg-white border border-amber-200 text-stone-600 text-xs font-extrabold rounded-xl hover:bg-amber-50 transition-colors shadow-sm">
               <img src={FilterIcon} alt="Filter" className="w-4 h-4" />
               Filter
             </button>
-            <button
-              onClick={() => navigate("/customers/add")}
-              className="flex items-center gap-2 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-sm"
-            >
+            <button onClick={() => navigate("/customers/add")} className="flex items-center gap-2 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-sm">
               <img src={PlusIcon} alt="Plus" className="w-4 h-4" />
               Add Customer
             </button>
           </div>
         </div>
 
-        {/* Stat Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {STATS.map((s) => (
+          {stats.map((s) => (
             <div key={s.label} className="bg-white rounded-3xl border border-amber-100 px-4 py-3 shadow-sm flex flex-col gap-2">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F5E6C8] flex items-center justify-center">
-                  <img src={s.icon} alt={s.label} className="w-5 h-5 object-contain" />
-                </div>
-                <p className="text-[10px] font-extrabold tracking-widest text-stone-400 uppercase">
-                  {s.label}
-                </p>
+                <div className="w-10 h-10 rounded-xl bg-[#F5E6C8] flex items-center justify-center"><img src={s.icon} alt={s.label} className="w-5 h-5 object-contain" /></div>
+                <p className="text-[10px] font-extrabold tracking-widest text-stone-400 uppercase">{s.label}</p>
               </div>
-              <p className="text-[40px] font-bold text-[#1E1B39] leading-none">{s.value}</p>
-              <div className="flex items-center gap-1 text-emerald-500">
-                <UpIcon />
-                <span className="text-xs font-semibold">{s.change}</span>
-              </div>
+              <p className="text-[34px] font-bold text-[#1E1B39] leading-none">{s.value}</p>
+              <span className="text-xs font-semibold text-emerald-500">{s.change}</span>
             </div>
           ))}
         </div>
 
-        {/* Table Card */}
         <div className="bg-white rounded-4xl border border-[#E9E3D7] shadow-sm overflow-hidden mt-1">
-
-          {/* Tabs + Branch Pills */}
           <div className="flex items-center justify-between px-5 py-3 border-b border-[#EFEAE0] flex-wrap gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              {TABS.map((tab, i) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(i)}
-                  className={`px-4 py-1.5 text-[11px] font-bold rounded-full transition ${
-                    activeTab === i
-                      ? "bg-[#C99A2E] text-white"
-                      : "bg-white border border-[#E7E0D3] text-gray-600"
-                  }`}
-                >
+              {tabs.map((tab, i) => (
+                <button key={tab} onClick={() => { setActiveTab(i); setPage(1) }} className={`px-4 py-1.5 text-[11px] font-bold rounded-full transition ${activeTab === i ? "bg-[#C99A2E] text-white" : "bg-white border border-[#E7E0D3] text-gray-600"}`}>
                   {tab}
                 </button>
               ))}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              {BRANCHES.map((b) => (
-                <button
-                  key={b}
-                  onClick={() => setActiveBranch(b)}
-                  className={`px-3 py-1.5 text-[11px] font-bold rounded-full transition ${
-                    activeBranch === b
-                      ? "bg-[#C99A2E] text-white"
-                      : "bg-white border border-[#E7E0D3] text-gray-600"
-                  }`}
-                >
-                  {b}
+              {branchPills.map((branch) => (
+                <button key={String(branch.id)} onClick={() => { setActiveBranchId(branch.id); setPage(1) }} className={`px-3 py-1.5 text-[11px] font-bold rounded-full transition ${activeBranchId === branch.id ? "bg-[#C99A2E] text-white" : "bg-white border border-[#E7E0D3] text-gray-600"}`}>
+                  {branch.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Table */}
-          <table className="w-full">
-            <thead className="bg-[#FBFAF7]">
-              <tr className="border-b border-[#ECE7DD]">
-                {["CUSTOMER", "BRANCH", "PHONE", "TOTAL PURCHASE", "LAST VISIT", "SCHEME", "TYPE", "ACTION"].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left text-[10px] font-bold tracking-[1.5px] text-[#B7AE9B]">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((c) => (
-                <tr key={c.id} className="border-b border-[#F2EEE8] last:border-0 hover:bg-[#FFFCF5] transition">
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-full ${c.color} flex items-center justify-center text-[10px] font-bold text-[#555] flex-shrink-0`}>
-                        {c.initials}
-                      </div>
-                      <div>
-                        <div className="text-[12px] font-bold text-[#242424]">{c.name}</div>
-                        <div className="text-[11px] text-[#A7A2A2] mt-0.5">{c.code}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5 text-[11px] text-[#666]">{c.branch}</td>
-                  <td className="px-4 py-2.5 text-[11px] text-[#666]">{c.phone}</td>
-                  <td className="px-4 py-2.5 text-[12px] font-semibold text-[#C58E18]">{c.purchase}</td>
-                  <td className="px-4 py-2.5 text-[11px] text-[#666]">{c.visit}</td>
-                  <td className="px-4 py-2.5">
-                    {c.scheme === "—" ? (
-                      <span className="text-[11px] text-[#B4B4B4]">—</span>
-                    ) : (
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-semibold ${SCHEME_STYLES[c.scheme]}`}>
-                        {c.scheme}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-semibold ${TYPE_STYLES[c.type]}`}>
-                      {c.type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <button
-                      onClick={() => navigate(`/customers/${c.id}`)}
-                      className="px-5 py-2 border border-[#D6B36D] rounded-xl text-[12px] font-semibold text-[#C58E18] hover:bg-[#FFF8EA]"
-                    >
-                      View
-                    </button>
-                  </td>
+          {loading ? <div className="px-5 py-10 text-sm text-stone-500">Loading customers...</div> : error ? <div className="px-5 py-10 text-sm text-red-500">{error}</div> : (
+            <table className="w-full">
+              <thead className="bg-[#FBFAF7]">
+                <tr className="border-b border-[#ECE7DD]">
+                  {["CUSTOMER", "BRANCH", "PHONE", "TOTAL PURCHASE", "LAST VISIT", "SCHEME", "TYPE", "ACTION"].map((h) => <th key={h} className="px-4 py-3 text-left text-[10px] font-bold tracking-[1.5px] text-[#B7AE9B]">{h}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {customers.map((c) => (
+                  <tr key={c.customer_id} className="border-b border-[#F2EEE8] last:border-0 hover:bg-[#FFFCF5] transition">
+                    <td className="px-4 py-2.5"><div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-[#F5E4BE] flex items-center justify-center text-[10px] font-bold text-[#555] flex-shrink-0">{getInitials(c.customer_name)}</div><div><div className="text-[12px] font-bold text-[#242424]">{c.customer_name}</div><div className="text-[11px] text-[#A7A2A2] mt-0.5">{c.customer_code || "-"}</div></div></div></td>
+                    <td className="px-4 py-2.5 text-[11px] text-[#666]">{c.branch_name || "-"}</td>
+                    <td className="px-4 py-2.5 text-[11px] text-[#666]">{c.phone || "-"}</td>
+                    <td className="px-4 py-2.5 text-[12px] font-semibold text-[#C58E18]">{formatCurrency(c.total_purchase)}</td>
+                    <td className="px-4 py-2.5 text-[11px] text-[#666]">{formatDate(c.last_visit)}</td>
+                    <td className="px-4 py-2.5">{c.scheme_name ? <span className={`px-3 py-1 rounded-full text-[10px] font-semibold ${SCHEME_STYLES.default}`}>{c.scheme_name}</span> : <span className="text-[11px] text-[#B4B4B4]">-</span>}</td>
+                    <td className="px-4 py-2.5"><span className={`px-3 py-1 rounded-full text-[10px] font-semibold ${TYPE_STYLES[(c.customer_type || "").toUpperCase()] || TYPE_STYLES.REGULAR}`}>{(c.customer_type || "REGULAR").replace("REGULAR", "Regular").replace("VIP", "VIP").replace("NEW", "New")}</span></td>
+                    <td className="px-4 py-2.5"><button onClick={() => navigate(`/customers/${c.customer_id}`)} className="px-5 py-2 border border-[#D6B36D] rounded-xl text-[12px] font-semibold text-[#C58E18] hover:bg-[#FFF8EA]">View</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
 
-          {/* Footer */}
           <div className="flex items-center justify-between px-5 py-3 border-t border-[#EFEAE0]">
-            <p className="text-[10px] text-[#A5A5A5]">Showing {filtered.length} of 5,190 customers</p>
+            <p className="text-[10px] text-[#A5A5A5]">
+              Showing {customers.length === 0 ? 0 : (pagination.page - 1) * pagination.page_size + 1}
+              {" - "}
+              {(pagination.page - 1) * pagination.page_size + customers.length} of {pagination.total} customers
+            </p>
             <div className="flex items-center gap-2">
-              <button className="w-7 h-7 rounded-lg border border-[#E7E0D3] text-[#A0A0A0] text-sm hover:bg-amber-50">‹</button>
-              {[1, 2, 3].map((p) => (
-                <button key={p} className={`w-7 h-7 rounded-lg text-[10px] font-bold ${p === 1 ? "bg-[#C99A2E] text-white" : "border border-[#E7E0D3] text-[#808080] hover:bg-amber-50"}`}>{p}</button>
-              ))}
-              <button className="w-7 h-7 rounded-lg border border-[#E7E0D3] text-[#A0A0A0] text-sm hover:bg-amber-50">›</button>
+              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={pagination.page <= 1} className="w-7 h-7 rounded-lg border border-[#E7E0D3] text-[#A0A0A0] text-sm hover:bg-amber-50 disabled:opacity-40">‹</button>
+              <span className="px-2 text-[11px] font-bold text-[#808080]">{pagination.page} / {pagination.total_pages || 1}</span>
+              <button onClick={() => setPage((p) => Math.min(pagination.total_pages || 1, p + 1))} disabled={pagination.page >= (pagination.total_pages || 1)} className="w-7 h-7 rounded-lg border border-[#E7E0D3] text-[#A0A0A0] text-sm hover:bg-amber-50 disabled:opacity-40">›</button>
             </div>
           </div>
         </div>
-
       </div>
     </div>
-  );
+  )
 }

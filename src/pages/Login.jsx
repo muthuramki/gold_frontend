@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import api from "../services/api";
 import { login as loginAction, setUser } from "../store/slices/authSlice";
+import { getRoleHomePath } from "../utils/roleUtils";
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -19,7 +20,7 @@ export default function Login() {
 
   const validate = () => {
     const newErrors = {};
-    if (!email.trim()) newErrors.email = "email number is required.";
+    if (!email.trim()) newErrors.email = "Email is required.";
     if (!password) newErrors.password = "Password is required.";
     return newErrors;
   };
@@ -64,19 +65,16 @@ export default function Login() {
       localStorage.setItem("user", JSON.stringify(userData));
 
       // ── Step 3: Role-based redirect ─────────────────────────
-      const roles = userData?.roles ?? [];
-      const roleNames = roles.map((r) => r.name?.toUpperCase());
+      const homePath = getRoleHomePath(userData);
 
-      if (roleNames.includes("SUPER_ADMIN")) {
-        navigate("/dashboard");
-      } else if (roleNames.includes("SHOP_ADMIN")) {
-        navigate("/branch_dashboard"); 
+      if (homePath !== "/login") {
+       navigate(homePath);
       } else {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        setApiError(
-          "Access denied. You do not have permission to access this portal.",
-        );
+       localStorage.removeItem("access_token");
+       localStorage.removeItem("refresh_token");
+       setApiError(
+         "Access denied. You do not have permission to access this portal.",
+       );
       }
     } catch (err) {
       console.error(err);
@@ -128,14 +126,15 @@ export default function Login() {
             Email <span className="text-red-500">*</span>
           </label>
           <input
-            type="tel"
+            type="email"
+            autoComplete="username"
             value={email}
             onChange={(e) => {
               setemail(e.target.value);
               if (errors.email) setErrors((p) => ({ ...p, email: "" }));
               if (apiError) setApiError("");
             }}
-            placeholder="+91 98765 43210"
+            placeholder="you@example.com"
             className="w-full bg-[#1e1c14] border border-[#3a3320] rounded-xl px-4 py-3 text-[#f0e8cc] text-sm placeholder-[#4a4030] outline-none focus:border-[#c9922a]"
           />
           {errors.email && (
