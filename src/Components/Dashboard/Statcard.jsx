@@ -1,53 +1,35 @@
+import { useEffect, useMemo, useState } from "react"
+
 import today_sales from "../../assets/Icon/toller_money.svg";
 import monthly_revenue from "../../assets/Icon/revenue.svg";
 import active_schemes from "../../assets/Icon/schema.svg";
 import total_branches from "../../assets/Icon/total_branch.svg";
 import total_staff from "../../assets/Icon/staff.svg";
+import { getDashboardSummary } from "../../services/dashboard"
 
-const STATS = [
-  {
-    label: "TODAY'S SALES",
-    currency: "₹",
-    value: "2.84L",
-    change: "+12.4%",
-    changeLabel: "vs yesterday",
-    icon: today_sales,
-    positive: true,
-  },
-  {
-    label: "MONTHLY REVENUE",
-    currency: "₹",
-    value: "48.2L",
-    change: "+8.1%",
-    changeLabel: "vs last month",
-    icon: monthly_revenue,
-    positive: true,
-  },
-  {
-    label: "ACTIVE SCHEMES",
-    value: "7",
-    change: "+2 new",
-    changeLabel: "this month",
-    icon: active_schemes,
-    positive: true,
-  },
-  {
-    label: "TOTAL BRANCHES",
-    value: "6",
-    change: "+1 new",
-    changeLabel: "opening soon",
-    icon: total_branches,
-    positive: true,
-  },
-  {
-    label: "TOTAL STAFF",
-    value: "9,450",
-    change: "+2 new",
-    changeLabel: "this month",
-    icon: total_staff,
-    positive: true,
-  },
-];
+const numberFormatter = new Intl.NumberFormat("en-IN")
+const compactCurrencyFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  notation: "compact",
+  maximumFractionDigits: 1,
+})
+
+const defaultSummary = {
+  today_sales: 0,
+  monthly_revenue: 0,
+  active_schemes: 0,
+  total_branches: 0,
+  total_staff: 0,
+}
+
+function formatCompactCurrency(value) {
+  return compactCurrencyFormatter.format(Number(value || 0))
+}
+
+function formatNumber(value) {
+  return numberFormatter.format(Number(value || 0))
+}
 
 function StatItem({ label, currency, value, change, changeLabel, icon, positive }) {
   return (
@@ -106,9 +88,110 @@ function StatItem({ label, currency, value, change, changeLabel, icon, positive 
 }
 
 export default function StatCard() {
+  const [summary, setSummary] = useState(defaultSummary)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  const loadSummary = async () => {
+    try {
+      setLoading(true)
+      setError("")
+      const data = await getDashboardSummary()
+      setSummary({
+        today_sales: data.today_sales ?? 0,
+        monthly_revenue: data.monthly_revenue ?? 0,
+        active_schemes: data.active_schemes ?? 0,
+        total_branches: data.total_branches ?? 0,
+        total_staff: data.total_staff ?? 0,
+      })
+    } catch {
+      setError("Unable to load dashboard summary")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadSummary()
+  }, [])
+
+  const stats = useMemo(
+    () => [
+      {
+        label: "TODAY'S SALES",
+        value: formatCompactCurrency(summary.today_sales),
+        change: "Live",
+        changeLabel: "for selected day",
+        icon: today_sales,
+        positive: true,
+      },
+      {
+        label: "MONTHLY REVENUE",
+        value: formatCompactCurrency(summary.monthly_revenue),
+        change: "Live",
+        changeLabel: "for selected month",
+        icon: monthly_revenue,
+        positive: true,
+      },
+      {
+        label: "ACTIVE SCHEMES",
+        value: formatNumber(summary.active_schemes),
+        change: "Count",
+        changeLabel: "currently active",
+        icon: active_schemes,
+        positive: true,
+      },
+      {
+        label: "TOTAL BRANCHES",
+        value: formatNumber(summary.total_branches),
+        change: "Count",
+        changeLabel: "in scope",
+        icon: total_branches,
+        positive: true,
+      },
+      {
+        label: "TOTAL STAFF",
+        value: formatNumber(summary.total_staff),
+        change: "Count",
+        changeLabel: "assigned to branches",
+        icon: total_staff,
+        positive: true,
+      },
+    ],
+    [summary],
+  )
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 w-full">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div
+            key={index}
+            className="bg-white border border-amber-100 rounded-2xl h-28 overflow-hidden shadow-sm animate-pulse"
+          />
+        ))}
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-between">
+        <p className="text-sm text-red-700 font-medium">{error}</p>
+        <button
+          type="button"
+          onClick={loadSummary}
+          className="px-3 py-1.5 text-xs font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700"
+        >
+          Retry
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 w-full">
-      {STATS.map((stat) => (
+      {stats.map((stat) => (
         <StatItem key={stat.label} {...stat} />
       ))}
     </div>

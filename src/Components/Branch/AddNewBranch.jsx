@@ -1,7 +1,9 @@
 // AddNewBranch.jsx
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import useGoogleMaps from "../../utils/useGoogleMaps";
 import AddressAutocomplete from "./AddressAutocomplete";
+import { createBranch, getBranchById, updateBranch } from "../../services/branches";
 
 const ChevronIcon = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -64,6 +66,9 @@ const Card = ({ title, children }) => (
 );
 
 export default function AddNewBranch() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const isEditMode = Boolean(id);
   // Google Maps no-op hook (kept for import compatibility)
   useGoogleMaps();
 
@@ -85,10 +90,49 @@ export default function AddNewBranch() {
 
   const [isHeadBranch, setIsHeadBranch] = useState(false);
   const [status, setStatus]             = useState("ACTIVE");
+  const [loading, setLoading]           = useState(isEditMode);
+  const [saving, setSaving]             = useState(false);
+  const [error, setError]               = useState("");
 
   const CITIES = ["Chennai", "Coimbatore", "Madurai", "Salem", "Trichy"];
   const STATES = ["Tamil Nadu", "Kerala", "Karnataka", "Andhra Pradesh", "Telangana"];
-  const STATUS_OPTIONS = ["ACTIVE", "INACTIVE"];
+  const STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "CLOSED"];
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadBranch() {
+      if (!isEditMode || !id) {
+        setLoading(false);
+        return;
+      }
+      try {
+        setLoading(true);
+        setError("");
+        const branch = await getBranchById(id);
+        if (!mounted || !branch) return;
+
+        setBranchName(branch.branch_name ?? "");
+        setBranchCode(branch.branch_code ?? "");
+        setPhone(branch.phone ?? "");
+        setEmail(branch.email ?? "");
+        setAddress(branch.address ?? "");
+        setCity(branch.city ?? CITIES[0]);
+        setState(branch.state ?? STATES[0]);
+        setLatitude(branch.latitude != null ? Number(branch.latitude) : null);
+        setLongitude(branch.longitude != null ? Number(branch.longitude) : null);
+        setIsHeadBranch(Boolean(branch.is_head_branch));
+        setStatus(String(branch.status || "active").toUpperCase());
+      } catch {
+        if (mounted) setError("Unable to load branch details");
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    loadBranch();
+    return () => {
+      mounted = false;
+    };
+  }, [id, isEditMode]);
 
   const handleDrop = (e) => {
     e.preventDefault();
@@ -119,7 +163,7 @@ export default function AddNewBranch() {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const payload = {
       branch_name: branchName,
       branch_code: branchCode,
@@ -131,11 +175,39 @@ export default function AddNewBranch() {
       latitude,
       longitude,
       is_head_branch: isHeadBranch,
-      status,
+      status: status.toLowerCase(),
     };
-    console.log("Register branch payload:", payload);
-    // TODO: call API here
+    try {
+      setSaving(true);
+      setError("");
+      if (isEditMode && id) {
+        await updateBranch(id, payload);
+        navigate("/branches", {
+          state: {
+            successMessage: "Branch updated successfully.",
+            refreshAt: Date.now(),
+          },
+        });
+        return;
+      }
+
+      await createBranch(payload);
+      navigate("/branches", {
+        state: {
+          successMessage: "Branch created successfully.",
+          refreshAt: Date.now(),
+        },
+      });
+    } catch {
+      setError(isEditMode ? "Unable to update branch" : "Unable to register branch");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return <div className="px-6 py-8 text-sm text-stone-500">Loading branch form...</div>;
+  }
 
   return (
     <div className="min-h-screen  font-sans">
@@ -143,18 +215,27 @@ export default function AddNewBranch() {
 
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-[20px] font-extrabold text-stone-800 leading-tight">Add New Branch</h1>
-            <p className="text-[11px] text-stone-400 mt-0.5">Fill in the details to register the branch</p>
+            <h1 className="text-[20px] font-extrabold text-stone-800 leading-tight">
+              {isEditMode ? "Edit Branch" : "Add New Branch"}
+            </h1>
+            <p className="text-[11px] text-stone-400 mt-0.5">
+              {isEditMode ? "Update branch details" : "Fill in the details to register the branch"}
+            </p>
+            {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
           </div>
           <div className="flex items-center gap-2.5">
-            <button className="px-5 py-2 border border-amber-400 text-amber-600 text-[12px] font-bold rounded-xl bg-white hover:bg-amber-50 transition-colors">
+            <button
+              onClick={() => navigate("/branches")}
+              className="px-5 py-2 border border-amber-400 text-amber-600 text-[12px] font-bold rounded-xl bg-white hover:bg-amber-50 transition-colors"
+            >
               Cancel
             </button>
             <button
               onClick={handleSubmit}
-              className="px-5 py-2 bg-[#C9963A] hover:bg-amber-600 text-white text-[12px] font-bold rounded-xl transition-colors"
+              disabled={saving}
+              className="px-5 py-2 bg-[#C9963A] hover:bg-amber-600 disabled:opacity-60 text-white text-[12px] font-bold rounded-xl transition-colors"
             >
-              Register Branch
+              {saving ? (isEditMode ? "Updating..." : "Registering...") : (isEditMode ? "Update Branch" : "Register Branch")}
             </button>
           </div>
         </div>

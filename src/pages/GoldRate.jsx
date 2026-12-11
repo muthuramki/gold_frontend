@@ -1,63 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-const HISTORY = [
-  { date: "Apr 27", rate22: "₹9,450", rate24: "₹10,250", change: "+₹120", isPositive: true },
-  { date: "Apr 26", rate22: "₹9,330", rate24: "₹10,120", change: "-₹80",  isPositive: false },
-  { date: "Apr 25", rate22: "₹9,410", rate24: "₹10,200", change: "+₹60",  isPositive: true },
-  { date: "Apr 24", rate22: "₹9,350", rate24: "₹10,140", change: "+₹40",  isPositive: true },
-  { date: "Apr 23", rate22: "₹9,310", rate24: "₹10,100", change: "-₹20",  isPositive: false },
-];
-
-const OFFERS = [
-  {
-    title: "Akshaya Tritiya Sale",
-    subtitle: "Until May 10, 2026",
-    desc: "5% off on all jewellery above ₹50,000",
-    status: "Live",
-    iconBg: "bg-yellow-50",
-    iconColor: "text-yellow-600",
-    statusBg: "bg-emerald-50",
-    statusColor: "text-emerald-500",
-    Icon: () => (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-      </svg>
-    ),
-  },
-  {
-    title: "Refer & Earn ₹500",
-    subtitle: "Ongoing · No expiry",
-    desc: "Refer a friend, get ₹500 credit",
-    status: "Live",
-    iconBg: "bg-red-50",
-    iconColor: "text-red-500",
-    statusBg: "bg-emerald-50",
-    statusColor: "text-emerald-500",
-    Icon: () => (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-        <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
-        <path d="M9 14l2 2 4-4" />
-      </svg>
-    ),
-  },
-  {
-    title: "Early Bird Offer",
-    subtitle: "Ends May 31, 2026",
-    desc: "Join scheme before May 31, get free engraving",
-    status: "Draft",
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-500",
-    statusBg: "bg-gray-100",
-    statusColor: "text-gray-500",
-    Icon: () => (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="12 6 12 12 16 14" />
-      </svg>
-    ),
-  },
-];
+import { createOffer, getOffers } from "../services/offers";
+import { getCurrentRates, getRateHistory, updateRates } from "../services/rates";
 
 const CalendarIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -69,9 +13,83 @@ const CalendarIcon = () => (
 );
 
 export default function GoldRatePage() {
-  const [rate24, setRate24] = useState("9,450");
-  const [silver, setSilver] = useState("10,250");
-  const [effectiveDate, setEffectiveDate] = useState("2026-04-27");
+  const [rate24, setRate24] = useState("0");
+  const [silver, setSilver] = useState("0");
+  const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().slice(0, 10));
+  const [history, setHistory] = useState([]);
+  const [offers, setOffers] = useState([]);
+  const [current, setCurrent] = useState({ gold: {}, silver: {} });
+  const [loading, setLoading] = useState(true);
+  const [savingRates, setSavingRates] = useState(false);
+  const [addingOffer, setAddingOffer] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadPage = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const [currentRates, historyRows, offerRows] = await Promise.all([
+        getCurrentRates(),
+        getRateHistory({ days: 7 }),
+        getOffers({ status: "live", page: 1, page_size: 20 }),
+      ]);
+
+      setCurrent(currentRates || { gold: {}, silver: {} });
+      setRate24(String(Number(currentRates?.gold?.rate_per_gram || 0)));
+      setSilver(String(Number(currentRates?.silver?.rate_per_gram || 0)));
+      setHistory(historyRows || []);
+      setOffers(offerRows?.offers || []);
+    } catch {
+      setError("Unable to load gold rate and offers data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPage();
+  }, []);
+
+  const formatCurrency = useMemo(
+    () => (value) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(value || 0)),
+    [],
+  );
+
+  const handleUpdateRates = async () => {
+    try {
+      setSavingRates(true);
+      setError("");
+      await updateRates({
+        gold_rate: Number(rate24),
+        silver_rate: Number(silver),
+      });
+      await loadPage();
+    } catch {
+      setError("Failed to update rates");
+    } finally {
+      setSavingRates(false);
+    }
+  };
+
+  const handleAddOffer = async () => {
+    try {
+      setAddingOffer(true);
+      setError("");
+      const today = new Date().toISOString().slice(0, 10);
+      await createOffer({
+        title: "New Seasonal Offer",
+        description: "Configure this offer in backend settings",
+        valid_from: today,
+        valid_until: today,
+        status: "draft",
+      });
+      await loadPage();
+    } catch {
+      setError("Failed to create offer");
+    } finally {
+      setAddingOffer(false);
+    }
+  };
 
   return (
     <>
@@ -81,6 +99,7 @@ export default function GoldRatePage() {
         <p className="text-xs font-medium text-stone-400 mt-1">
           Set today's rates and manage promotional offers
         </p>
+        {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
       </div>
 
       {/* Top Grid */}
@@ -93,13 +112,13 @@ export default function GoldRatePage() {
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div className="bg-yellow-600 rounded-xl p-4 text-white">
               <p className="text-xs font-extrabold tracking-widest opacity-85 mb-1">CURRENT 24KT RATE</p>
-              <p className="text-2xl font-extrabold">₹9,450</p>
-              <p className="text-xs font-medium mt-1">+₹120 VS YESTERDAY</p>
+              <p className="text-2xl font-extrabold">{formatCurrency(current?.gold?.rate_per_gram || 0)}</p>
+              <p className="text-xs font-medium mt-1">{Number(current?.gold?.change || 0) >= 0 ? "+" : ""}{formatCurrency(current?.gold?.change || 0)} VS YESTERDAY</p>
             </div>
             <div className="bg-neutral-600 rounded-xl p-4 text-white">
               <p className="text-xs font-extrabold tracking-widest opacity-85 mb-1">CURRENT SILVER RATE (₹ PER 10G)</p>
-              <p className="text-2xl font-extrabold">₹10,250</p>
-              <p className="text-xs font-medium mt-1">+₹130 vs yesterday</p>
+              <p className="text-2xl font-extrabold">{formatCurrency(current?.silver?.rate_per_gram || 0)}</p>
+              <p className="text-xs font-medium mt-1">{Number(current?.silver?.change || 0) >= 0 ? "+" : ""}{formatCurrency(current?.silver?.change || 0)} vs yesterday</p>
             </div>
           </div>
 
@@ -137,8 +156,8 @@ export default function GoldRatePage() {
               </div>
             </div>
             <div className="flex items-end">
-              <button className="w-full bg-yellow-600 hover:bg-yellow-700 text-white text-sm font-extrabold rounded-lg px-4 py-2.5 cursor-pointer transition-colors">
-                Update Rates
+              <button onClick={handleUpdateRates} disabled={savingRates || loading} className="w-full bg-yellow-600 hover:bg-yellow-700 disabled:opacity-60 text-white text-sm font-extrabold rounded-lg px-4 py-2.5 cursor-pointer transition-colors">
+                {savingRates ? "Updating..." : "Update Rates"}
               </button>
             </div>
           </div>
@@ -155,13 +174,15 @@ export default function GoldRatePage() {
           </div>
 
           <div className="flex flex-col gap-4">
-            {HISTORY.map((item, i) => (
+            {loading && <div className="h-24 bg-amber-50 rounded animate-pulse" />}
+            {!loading && history.length === 0 && <p className="text-sm text-stone-400">No rate history available</p>}
+            {!loading && history.map((item, i) => (
               <div key={i} className="grid grid-cols-4 items-center">
                 <p className="m-0 text-sm font-extrabold text-stone-800">{item.date}</p>
-                <p className="m-0 text-sm font-extrabold text-yellow-600">{item.rate22}</p>
-                <p className="m-0 text-sm font-medium text-stone-400">{item.rate24}</p>
-                <p className={`m-0 text-xs font-extrabold ${item.isPositive ? "text-emerald-500" : "text-red-500"}`}>
-                  {item.change}
+                <p className="m-0 text-sm font-extrabold text-yellow-600">{formatCurrency(item.rate_22kt)}</p>
+                <p className="m-0 text-sm font-medium text-stone-400">{formatCurrency(item.rate_24kt)}</p>
+                <p className={`m-0 text-xs font-extrabold ${Number(item.change || 0) >= 0 ? "text-emerald-500" : "text-red-500"}`}>
+                  {Number(item.change || 0) >= 0 ? "+" : ""}{formatCurrency(item.change)}
                 </p>
               </div>
             ))}
@@ -176,28 +197,30 @@ export default function GoldRatePage() {
             <h2 className="text-base font-extrabold text-stone-800">Offer Advertisements</h2>
             <p className="text-xs font-medium text-stone-400 mt-1">Promotions visible to customers on app home screen</p>
           </div>
-          <button className="bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-extrabold rounded-xl px-4 py-2 cursor-pointer transition-colors">
-            + Add Offer
+          <button onClick={handleAddOffer} disabled={addingOffer || loading} className="bg-yellow-600 hover:bg-yellow-700 disabled:opacity-60 text-white text-xs font-extrabold rounded-xl px-4 py-2 cursor-pointer transition-colors">
+            {addingOffer ? "Adding..." : "+ Add Offer"}
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {OFFERS.map((offer, i) => {
-            const Icon = offer.Icon;
+          {!loading && offers.length === 0 && <p className="text-sm text-stone-400">No offers found</p>}
+          {offers.map((offer, i) => {
             return (
               <div key={i} className="border border-amber-100 rounded-2xl p-4 flex items-start justify-between">
                 <div className="flex gap-4">
-                  <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${offer.iconBg} ${offer.iconColor}`}>
-                    <Icon />
+                  <div className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center bg-yellow-50 text-yellow-600">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-stone-800 m-0">{offer.title}</h3>
-                    <p className="text-xs font-medium text-stone-400 mt-0.5">{offer.subtitle}</p>
-                    <p className={`text-xs font-medium mt-1.5 ${offer.iconColor}`}>{offer.desc}</p>
+                    <p className="text-xs font-medium text-stone-400 mt-0.5">Until {offer.valid_until || "-"}</p>
+                    <p className="text-xs font-medium mt-1.5 text-yellow-600">{offer.description || "-"}</p>
                   </div>
                 </div>
-                <span className={`text-xs font-extrabold rounded-full px-2.5 py-1 shrink-0 ${offer.statusBg} ${offer.statusColor}`}>
-                  {offer.status}
+                <span className="text-xs font-extrabold rounded-full px-2.5 py-1 shrink-0 bg-emerald-50 text-emerald-500">
+                  {(offer.status || "draft").toUpperCase()}
                 </span>
               </div>
             );

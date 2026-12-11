@@ -1,11 +1,7 @@
-const BRANCHES = [
-  { initials: "AN", color: "bg-yellow-700",   name: "Anna Nagar", sub: "Chennai North",   customers: 1284, thisMonth: "₹14.2L", today: "12", amount: "₹84,200",   status: "Active" },
-  { initials: "TN", color: "bg-emerald-600",  name: "T. Nagar",   sub: "Chennai Central", customers: 2108, thisMonth: "₹18.7L", today: "19", amount: "₹1,12,400", status: "Active" },
-  { initials: "OM", color: "bg-violet-600",   name: "OMR Branch", sub: "IT Corridor",     customers: 876,  thisMonth: "₹8.4L",  today: "8",  amount: "₹42,600",  status: "Active" },
-  { initials: "PO", color: "bg-sky-600",      name: "Porur",      sub: "West Chennai",    customers: 642,  thisMonth: "₹6.1L",  today: "6",  amount: "₹28,900",  status: "Active" },
-  { initials: "MB", color: "bg-rose-500",     name: "Madurai",    sub: "New launch",      customers: 188,  thisMonth: "₹2.8L",  today: "3",  amount: "₹16,000",  status: "Active" },
-  { initials: "CB", color: "bg-slate-500",    name: "Coimbatore", sub: "New launch",      customers: 94,   thisMonth: "₹1.2L",  today: "1",  amount: "₹8,400",   status: "Active" },
-];
+import { useEffect, useMemo, useState } from "react"
+
+import { useNavigate } from "react-router-dom"
+import { getBranchesOverview } from "../../services/analytics"
 
 const STATUS_STYLES = {
   Active: "bg-emerald-50 text-emerald-500",
@@ -48,6 +44,53 @@ function BranchItem({ initials, color, name, sub, customers, thisMonth, today, a
 
 // ── Export: renders full branch table ────────────────────────────────────────
 export default function BranchRow() {
+  const navigate = useNavigate()
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  const loadBranches = async () => {
+    try {
+      setLoading(true)
+      setError("")
+      const data = await getBranchesOverview({ period: "month", limit: 6 })
+      setRows(data)
+    } catch {
+      setError("Unable to load branch overview")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadBranches()
+  }, [])
+
+  const formattedRows = useMemo(
+    () =>
+      rows.map((item, index) => {
+        const initials = (item.name || "BR")
+          .split(" ")
+          .slice(0, 2)
+          .map((word) => word[0])
+          .join("")
+          .toUpperCase()
+        const colors = ["bg-yellow-700", "bg-emerald-600", "bg-violet-600", "bg-sky-600", "bg-rose-500", "bg-slate-500"]
+        return {
+          initials,
+          color: colors[index % colors.length],
+          name: item.name,
+          sub: item.location || "-",
+          customers: Number(item.customers || 0),
+          thisMonth: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact" }).format(Number(item.this_month_revenue || 0)),
+          today: "",
+          amount: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(item.today_revenue || 0)),
+          status: (item.status || "ACTIVE").charAt(0) + (item.status || "ACTIVE").slice(1).toLowerCase(),
+        }
+      }),
+    [rows],
+  )
+
   return (
     <div className="bg-white rounded-2xl border border-amber-100 overflow-hidden shadow-sm">
 
@@ -57,13 +100,19 @@ export default function BranchRow() {
           <h2 className="text-base font-extrabold text-stone-800">Branch Overview</h2>
           <p className="text-xs font-medium text-stone-400 mt-1">Performance & gold rate across all locations</p>
         </div>
-        <button className="text-xs font-extrabold text-yellow-600 border border-amber-200 px-4 py-2 rounded-xl hover:bg-amber-50 transition-colors">
+        <button type="button" onClick={() => navigate("/branches")} className="text-xs font-extrabold text-yellow-600 border border-amber-200 px-4 py-2 rounded-xl hover:bg-amber-50 transition-colors">
           View All
         </button>
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto pb-2">
+        {error && (
+          <div className="px-6 py-4 text-sm text-red-700 bg-red-50 border-y border-red-100 flex items-center justify-between">
+            <span>{error}</span>
+            <button type="button" onClick={loadBranches} className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold">Retry</button>
+          </div>
+        )}
         <table className="w-full min-w-[600px]">
           <thead>
             <tr className="border-b border-amber-100">
@@ -75,12 +124,20 @@ export default function BranchRow() {
             </tr>
           </thead>
           <tbody>
-            {BRANCHES.map((branch, index) => (
-              <BranchItem
-                key={branch.name}
-                {...branch}
-                isLast={index === BRANCHES.length - 1}
-              />
+            {loading && Array.from({ length: 4 }).map((_, idx) => (
+              <tr key={idx} className="border-b border-dashed border-amber-100">
+                <td className="py-4 px-6" colSpan={5}>
+                  <div className="h-8 bg-amber-50 rounded animate-pulse" />
+                </td>
+              </tr>
+            ))}
+            {!loading && !error && formattedRows.length === 0 && (
+              <tr>
+                <td className="py-6 px-6 text-sm text-stone-400" colSpan={5}>No branch overview data found</td>
+              </tr>
+            )}
+            {!loading && !error && formattedRows.map((branch, index) => (
+              <BranchItem key={`${branch.name}-${index}`} {...branch} isLast={index === formattedRows.length - 1} />
             ))}
           </tbody>
         </table>

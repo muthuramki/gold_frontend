@@ -11,10 +11,10 @@ export default function Layout({ children, sidebar, topContent }) {
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 
       {/* Main content pushed right on lg+ */}
-      <div className="flex-1 flex flex-col min-h-screen lg:ml-56">
+      <div className="flex-1 flex flex-col min-h-screen lg:ml-56 print:ml-0">
         <Header onMenuClick={() => setIsSidebarOpen(true)} />
 
-        <div className="flex-1 flex flex-col gap-6 px-4 md:px-8 pt-6 pb-10 w-full max-w-full">
+        <div className="flex-1 flex flex-col gap-6 px-4 md:px-8 pt-6 pb-10 print:p-0 w-full max-w-full">
 
           {/* Left / main column */}
           <div className="flex-1 min-w-0 flex flex-col gap-6">

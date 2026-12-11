@@ -1,0 +1,35 @@
+import api from "./api"
+
+const unwrap = (response) => response.data?.data
+
+export async function getPosProducts(params = {}) {
+  return unwrap(await api.get("/api/v1/billing/products", { params })) || { rates: {}, items: [] }
+}
+
+export async function getQuote(bill) {
+  return unwrap(await api.post("/api/v1/billing/quote", bill))
+}
+
+export async function createInvoice(payload) {
+  return unwrap(await api.post("/api/v1/billing/invoices", payload))
+}
+
+export async function getInvoices(params = {}) {
+  return unwrap(await api.get("/api/v1/billing/invoices", { params })) || { items: [], total: 0, page: 1, page_size: 20 }
+}
+
+export async function getInvoice(invoiceId) {
+  return unwrap(await api.get(`/api/v1/billing/invoices/${invoiceId}`))
+}
+
+export async function addInvoicePayment(invoiceId, payload) {
+  return unwrap(await api.post(`/api/v1/billing/invoices/${invoiceId}/payments`, payload))
+}
+
+export async function getBookings(params = {}) {
+  return unwrap(await api.get("/api/v1/billing/bookings", { params })) || { items: [] }
+}
+
+export async function updateBookingStatus(bookingId, status) {
+  return unwrap(await api.patch(`/api/v1/billing/bookings/${bookingId}/status`, { status }))
+}

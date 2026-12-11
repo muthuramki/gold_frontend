@@ -15,7 +15,7 @@ export default function Header({ onMenuClick }) {
   });
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e5e4e7] px-4 md:px-8 py-3 flex items-center gap-4">
+    <header className="print:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e5e4e7] px-4 md:px-8 py-3 flex items-center gap-4">
       {/* Mobile menu toggle */}
       <button
         className="lg:hidden text-text hover:text-[#08060d] transition-colors"

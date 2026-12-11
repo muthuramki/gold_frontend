@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import SchemeIcon from "../assets/Icon/Scheme.svg";
 import EnrolledIcon from "../assets/Icon/Customer_brown.svg";
 import CollectionIcon from "../assets/Icon/toller_money.svg";
 import MaturingIcon from "../assets/Icon/staff.svg";
-import FilterIcon from "../assets/Icon/Hamburger.svg";
-import PlusIcon from "../assets/Icon/plus.svg";
+import { createScheme, getSchemes, getSchemesSummary, stopScheme } from "../services/schemes";
 
 // ── Up arrow (same as BranchesPage) ─────────────────────────────────────────
 const UpIcon = () => (
@@ -13,70 +12,23 @@ const UpIcon = () => (
   </svg>
 );
 
-// ── Stat cards data ──────────────────────────────────────────────────────────
-const STAT_CARDS = [
-  { label: "ACTIVE SCHEMES",      value: "04",    change: "1 new launching soon",  icon: SchemeIcon },
-  { label: "TOTAL ENROLLED",      value: "5,190", change: "+234 this week",         icon: EnrolledIcon },
-  { label: "MONTHLY COLLECTION",  value: "₹4.8L", change: "+8.1% vs last month",   icon: CollectionIcon },
-  { label: "MATURING THIS MONTH", value: "180",   change: "12 maturing next week", icon: MaturingIcon },
+const STAT_META = [
+  { key: "active_schemes",      label: "ACTIVE SCHEMES",      icon: SchemeIcon,     prefix: "" },
+  { key: "total_enrolled",      label: "TOTAL ENROLLED",      icon: EnrolledIcon,   prefix: "" },
+  { key: "monthly_collection",  label: "MONTHLY COLLECTION",  icon: CollectionIcon, prefix: "₹" },
+  { key: "maturing_this_month", label: "MATURING THIS MONTH", icon: MaturingIcon,   prefix: "" },
 ];
 
-// ── Schemes data ─────────────────────────────────────────────────────────────
-const SCHEMES = [
-  {
-    id: 1,
-    name: "Gold Savings Plan",
-    meta: "11 Months · Ends Sep 2026",
-    status: "active",
-    desc: "Pay monthly instalments and receive gold at maturity. Bonus: 1 free instalment on completion.",
-    enrolled: 142,
-    minInstall: "₹1,000",
-    duration: "11m",
-    collection: "₹2.1L",
-    progressLabel: "Month 7 of 11",
-    progress: 65,
-  },
-  {
-    id: 2,
-    name: "Diamond Loyalty Scheme",
-    meta: "30 Days · Ends May 2026",
-    status: "ending",
-    desc: "Special festival discount on all diamond jewellery. Up to 15% off on making charges.",
-    enrolled: 142,
-    minInstall: "₹1,000",
-    duration: "11m",
-    collection: "₹2.1L",
-    progressLabel: "Day 26 of 30",
-    progress: 87,
-  },
-  {
-    id: 3,
-    name: "Bride's Gold Collection",
-    meta: "6 Months · Started Apr 2026",
-    status: "active",
-    desc: "Exclusive bridal jewellery saving scheme. Dedicated relationship manager for each bride.",
-    enrolled: 87,
-    minInstall: "₹5,000",
-    duration: "6m",
-    collection: "₹1.8L",
-    progressLabel: "Month 1 of 6",
-    progress: 20,
-  },
-  {
-    id: 4,
-    name: "Silver Loyalty Scheme",
-    meta: "12 Months · New Launch",
-    status: "new",
-    desc: "Earn loyalty points on every silver purchase. Redeem points for discounts on next purchase.",
-    enrolled: 14,
-    minInstall: "2",
-    duration: "12m",
-    collection: "₹42K",
-    progressLabel: "Month 1 of 12",
-    progress: 8,
-    pointsLabel: true,
-  },
-];
+const badgeClasses = {
+  active: "bg-[#E8F8EE] text-[#299764]",
+  ending: "bg-[#FFF3D9] text-[#D18D00]",
+  new:    "bg-[#EAF2FF] text-[#3B82F6]",
+};
+const badgeLabel = {
+  active: "Active",
+  ending: "Ending Soon",
+  new:    "New",
+};
 
 const EMPTY_FORM = {
   name: "",
@@ -89,8 +41,70 @@ const EMPTY_FORM = {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function SchemesPage() {
-  const [schemes, setSchemes] = useState(SCHEMES);
+  const [schemes, setSchemes] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, page: 1, page_size: 20, total_pages: 0, status_counts: { all: 0, active: 0, ending: 0, new: 0 } });
   const [form, setForm] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+
+  const loadSchemes = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const [summaryData, schemesData] = await Promise.all([
+        getSchemesSummary(),
+        getSchemes({ page, page_size: 20 }),
+      ]);
+      setSummary(summaryData || null);
+      setSchemes(
+        (schemesData?.schemes || []).map((item) => ({
+          id: item.scheme_id,
+          name: item.name,
+          meta: `${item.duration || 0} Months · Ends ${item.end_date || "-"}`,
+          status: item.status,
+          desc: item.description || "No description available",
+          enrolled: item.enrolled_count || 0,
+          minInstall: item.min_installment || "0",
+          duration: `${item.duration || 0}m`,
+          collection: `₹${item.collection_total || 0}`,
+          progressLabel: `Progress ${item.day_progress || 0}%`,
+          progress: item.progress_percent || 0,
+        }))
+      );
+      setPagination({
+        total: Number(schemesData?.total || 0),
+        page: Number(schemesData?.page || page),
+        page_size: Number(schemesData?.page_size || 20),
+        total_pages: Number(schemesData?.total_pages || 0),
+        status_counts: schemesData?.status_counts || { all: 0, active: 0, ending: 0, new: 0 },
+      });
+    } catch {
+      setError("Unable to load schemes");
+      setSchemes([]);
+      setSummary(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSchemes();
+  }, [page]);
+
+  const stats = useMemo(() => {
+    return STAT_META.map((meta) => {
+      const entry = summary?.[meta.key];
+      return {
+        label: meta.label,
+        icon: meta.icon,
+        value: entry?.value != null ? `${meta.prefix}${entry.value}` : "—",
+        change: entry?.change != null ? `${entry.change}% change` : null,
+      };
+    });
+  }, [summary]);
 
   const handleChange = (e) =>
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -98,27 +112,28 @@ export default function SchemesPage() {
   const handleSave = (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
-    setSchemes((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        name: form.name,
-        meta: `${form.duration} · New`,
-        status: "new",
-        desc: form.description || "No description provided.",
-        enrolled: 0,
-        minInstall: form.instalment || "—",
-        duration: form.duration || "—",
-        collection: "₹0",
-        progressLabel: "Month 1 of 1",
-        progress: 0,
-      },
-    ]);
-    setForm(EMPTY_FORM);
+    setSaving(true);
+    createScheme({
+      scheme_name: form.name,
+      description: form.description,
+      payment_type: form.paymentType,
+      installment_amount: Number(form.instalment || 0),
+      duration_months: Number((form.duration || "0").replace(/[^0-9]/g, "") || 1),
+      assign_to: null,
+    })
+      .then(() => {
+        setForm(EMPTY_FORM);
+        return loadSchemes();
+      })
+      .catch(() => setError("Unable to create scheme"))
+      .finally(() => setSaving(false));
   };
 
-  const handleStop = (id) =>
-    setSchemes((prev) => prev.filter((item) => item.id !== id));
+  const handleStop = (id) => {
+    stopScheme(id)
+      .then(() => loadSchemes())
+      .catch(() => setError("Unable to stop scheme"));
+  };
 
   return (
     <div className="flex flex-col gap-5 min-h-screen px-4 py-5 font-sans">
@@ -130,12 +145,13 @@ export default function SchemesPage() {
           <p className="text-xs font-medium text-stone-400 mt-1">
             Create and manage all gold saving schemes
           </p>
+          {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
         </div>
       </div>
 
-      {/* ── Stat Cards (exact BranchesPage style) ── */}
+      {/* ── Stat Cards ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {STAT_CARDS.map((s) => (
+        {stats.map((s) => (
           <div
             key={s.label}
             className="bg-white rounded-3xl border border-amber-100 px-4 py-3 shadow-sm flex flex-col gap-2"
@@ -151,10 +167,12 @@ export default function SchemesPage() {
             <p className="text-[40px] font-bold text-[#1E1B39] leading-none">
               {s.value}
             </p>
-            <div className="flex items-center gap-1 text-emerald-500">
-              <UpIcon />
-              <span className="text-xs font-semibold">{s.change}</span>
-            </div>
+            {s.change && (
+              <div className="flex items-center gap-1 text-emerald-500">
+                <UpIcon />
+                <span className="text-xs font-semibold">{s.change}</span>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -162,14 +180,24 @@ export default function SchemesPage() {
       {/* ── Scheme Cards + Create Panel ── */}
       <div className="grid xl:grid-cols-[1fr_280px] gap-4">
 
-        {/* inset-inline-start: scheme cards */}
         <div className="grid md:grid-cols-2 gap-3">
+          {loading && <div className="h-24 rounded-xl bg-amber-50 animate-pulse" />}
+          {!loading && schemes.length === 0 && (
+            <p className="text-xs text-stone-400 col-span-2">No schemes yet.</p>
+          )}
           {schemes.map((scheme) => (
             <SchemeCard key={scheme.id} scheme={scheme} onStop={handleStop} />
           ))}
         </div>
+        <div className="md:col-span-2 flex items-center justify-between">
+          <p className="text-xs text-stone-400">Showing {(pagination.page - 1) * pagination.page_size + (schemes.length ? 1 : 0)} - {(pagination.page - 1) * pagination.page_size + schemes.length} of {pagination.total} schemes</p>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={pagination.page <= 1} className="px-2 py-1 border rounded text-xs disabled:opacity-40">Prev</button>
+            <span className="text-xs text-stone-500">{pagination.page} / {pagination.total_pages || 1}</span>
+            <button onClick={() => setPage((p) => Math.min(pagination.total_pages || 1, p + 1))} disabled={pagination.page >= (pagination.total_pages || 1)} className="px-2 py-1 border rounded text-xs disabled:opacity-40">Next</button>
+          </div>
+        </div>
 
-        {/* inset-inline-end: create panel */}
         <div className="bg-white border border-[#E6E1D8] rounded-xl p-4 h-fit">
           <h2 className="text-[13px] font-semibold text-[#2A2A2A] mb-4">
             Create New Scheme
@@ -246,9 +274,10 @@ export default function SchemesPage() {
 
             <button
               type="submit"
-              className="w-full h-9 rounded-lg bg-[#C8942E] hover:bg-[#B78628] text-white text-[11px] font-medium transition"
+              disabled={saving}
+              className="w-full h-9 rounded-lg bg-[#C8942E] hover:bg-[#B78628] text-white text-[11px] font-medium transition disabled:opacity-50"
             >
-              Save Scheme
+              {saving ? "Saving..." : "Save Scheme"}
             </button>
           </form>
         </div>
@@ -259,44 +288,30 @@ export default function SchemesPage() {
 
 // ── Scheme Card ───────────────────────────────────────────────────────────────
 function SchemeCard({ scheme, onStop }) {
-  const badgeClasses = {
-    active: "bg-[#E8F8EE] text-[#299764]",
-    ending: "bg-[#FFF3D9] text-[#D18D00]",
-    new:    "bg-[#EAF2FF] text-[#3B82F6]",
-  };
-  const badgeLabel = {
-    active: "Active",
-    ending: "Ending Soon",
-    new:    "New",
-  };
-
   return (
     <div
       className={`bg-white rounded-xl border p-3 flex flex-col gap-3 ${
         scheme.status === "ending" ? "border-[#D7A437]" : "border-[#E7E2D9]"
       }`}
     >
-      {/* Header */}
       <div className="flex justify-between items-start">
         <div>
           <h3 className="text-[14px] font-semibold text-[#2D2D2D]">{scheme.name}</h3>
           <p className="text-[10px] text-[#A6A6A6] mt-1">{scheme.meta}</p>
         </div>
-        <span className={`px-2 py-1 rounded-full text-[9px] font-semibold ${badgeClasses[scheme.status]}`}>
-          {badgeLabel[scheme.status]}
+        <span className={`px-2 py-1 rounded-full text-[9px] font-semibold ${badgeClasses[scheme.status] || "bg-stone-100 text-stone-400"}`}>
+          {badgeLabel[scheme.status] || scheme.status}
         </span>
       </div>
 
-      {/* Description */}
       <p className="text-[11px] text-[#A0A0A0] leading-4.5">{scheme.desc}</p>
 
-      {/* Stats */}
       <div className="grid grid-cols-4 gap-2">
         {[
-          { label: "Enrolled",                              val: scheme.enrolled },
-          { label: scheme.pointsLabel ? "Points/₹" : "Min Install", val: scheme.minInstall },
-          { label: "Duration",                              val: scheme.duration },
-          { label: "Collection",                            val: scheme.collection },
+          { label: "Enrolled",     val: scheme.enrolled },
+          { label: "Min Install",  val: scheme.minInstall },
+          { label: "Duration",     val: scheme.duration },
+          { label: "Collection",   val: scheme.collection },
         ].map((s) => (
           <div key={s.label}>
             <p className="text-[8px] uppercase text-[#B0B0B0]">{s.label}</p>
@@ -305,7 +320,6 @@ function SchemeCard({ scheme, onStop }) {
         ))}
       </div>
 
-      {/* Progress */}
       <div>
         <div className="flex justify-between text-[9px] text-[#A0A0A0] mb-1">
           <span>{scheme.progressLabel}</span>
@@ -321,7 +335,6 @@ function SchemeCard({ scheme, onStop }) {
         </div>
       </div>
 
-      {/* Actions */}
       <div className="flex gap-2 mt-1">
         <button className="flex-1 h-8 rounded-lg bg-[#C8942E] hover:bg-[#B78628] text-white text-[10px] font-medium transition">
           Edit (Apply New Joiners Only)
