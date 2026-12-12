@@ -6,6 +6,7 @@ import { hasAnyRole, normalizeRoleNames } from "../utils/roleUtils";
 import { titleCase } from "../utils/format";
 import { useCart } from "../utils/cart";
 import { useLogout } from "../hooks/useLogout";
+import NotificationBell from "./NotificationBell";
 
 export default function Header({ onMenuClick }) {
   const [searchFocused, setSearchFocused] = useState(false);
@@ -64,6 +65,8 @@ export default function Header({ onMenuClick }) {
       <div className="flex-1" />
 
       <span className="hidden md:block text-xs text-text bg-[#f8f6f0] border border-[#e5e4e7] px-3 py-1.5 rounded-lg font-medium">{today}</span>
+
+      <NotificationBell />
 
       {isCustomer && (
         <button type="button" onClick={() => navigate("/customer/cart")} className="relative text-text hover:text-[#08060d] transition-colors" aria-label="Cart">

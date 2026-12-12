@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Smartphone } from "lucide-react";
-import { getMyScheme, payInstallment } from "../../services/customerPortal";
+import { ArrowLeft, CheckCircle2, CreditCard, Smartphone } from "lucide-react";
+import { createOnlinePayOrder, getMyScheme, getOnlinePayAvailable, payInstallment, verifyOnlinePayment } from "../../services/customerPortal";
+import { loadRazorpay } from "../../utils/razorpay";
 import { useLoad } from "../../hooks/useLoad";
 import { apiError, formatINR } from "../../utils/format";
 import { INPUT } from "../../Components/common/styles";
@@ -11,6 +12,71 @@ import { EnrollmentOverview, InstallmentSchedule, MaturityBlock, Passbook } from
 function nextDueAmount(e) {
   const next = (e.installments || []).find((i) => i.status !== "paid");
   return next ? next.amount : e.monthly_amount;
+}
+
+function PayOnline({ e, onPaid }) {
+  const { data: available } = useLoad(() => getOnlinePayAvailable(e.enrollment_id), [e.enrollment_id]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
+  const due = nextDueAmount(e);
+
+  if (e.status !== "active" || !available) return null;
+
+  const pay = async () => {
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      const [Razorpay, order] = await Promise.all([loadRazorpay(), createOnlinePayOrder(e.enrollment_id, due)]);
+      const checkout = new Razorpay({
+        key: order.key_id,
+        order_id: order.order_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: order.name,
+        description: order.description,
+        prefill: order.prefill,
+        notes: order.notes,
+        theme: { color: "#C8942E" },
+        handler: async (response) => {
+          try {
+            const res = await verifyOnlinePayment(e.enrollment_id, response);
+            setResult({ message: res?.message, receipt: res?.data?.receipt_number, status: res?.data?.status });
+            onPaid();
+          } catch (err) {
+            setError(apiError(err, "Payment done but verification failed. It will update automatically in a few minutes."));
+          } finally {
+            setBusy(false);
+          }
+        },
+        modal: { ondismiss: () => setBusy(false) },
+      });
+      checkout.on("payment.failed", (resp) => setError(resp?.error?.description || "Payment failed. Please try again."));
+      checkout.open();
+    } catch (err) {
+      setError(apiError(err, err?.message || "Could not start the payment"));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card title={<span className="flex items-center gap-2"><CreditCard size={14} /> Pay online</span>}>
+      <div className="flex flex-col gap-3">
+        <p className="text-[12px] text-stone-600">
+          Pay <strong>{formatINR(due)}</strong> instantly by UPI, card or net banking. Your passbook updates right away; no need to send a reference.
+        </p>
+        {result && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-[12px] text-emerald-800 flex gap-2">
+            <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
+            <span>{result.message}{result.receipt ? ` Receipt ${result.receipt}.` : ""}</span>
+          </div>
+        )}
+        <ErrorBox message={error} />
+        <Button onClick={pay} disabled={busy}>{busy ? "Opening payment..." : `Pay ${formatINR(due)} now`}</Button>
+      </div>
+    </Card>
+  );
 }
 
 function PayByUpi({ e, onPaid }) {
@@ -102,6 +168,7 @@ export default function MySchemeDetail() {
             <InstallmentSchedule installments={e.installments} />
           </div>
           <div className="flex flex-col gap-4">
+            <PayOnline e={e} onPaid={reload} />
             <PayByUpi e={e} onPaid={reload} />
             <MaturityBlock maturity={e.maturity} />
           </div>

@@ -25,3 +25,16 @@ export async function setShopStatus(shopId, status) {
 export async function getPlatformDashboard() {
   return unwrap(await api.get("/api/v1/dashboard/platform"))
 }
+
+// ---- Razorpay Route payout (linked) accounts — super admin only
+export async function getPayoutAccounts(shopId) {
+  return unwrap(await api.get(`/api/v1/shops/${shopId}/payout-accounts`))?.items || []
+}
+
+export async function savePayoutAccount(shopId, payload) {
+  return unwrap(await api.put(`/api/v1/shops/${shopId}/payout-accounts`, payload))
+}
+
+export async function removePayoutAccount(shopId, accountId) {
+  return unwrap(await api.delete(`/api/v1/shops/${shopId}/payout-accounts/${accountId}`))
+}

@@ -7,6 +7,7 @@ import { apiError, formatDateTime, formatINR, formatNumber } from "../../utils/f
 import { formatCompactINR } from "../../utils/money";
 import { TD } from "../../Components/common/styles";
 import { Button, Card, Empty, ErrorBox, Loading, Modal, PageHeader, StatCard, StatusBadge, Table } from "../../Components/common/ui";
+import PayoutAccountsCard from "../../Components/shops/PayoutAccountsCard";
 
 function Info({ label, value, mono }) {
   return (
@@ -122,6 +123,8 @@ export default function ShopDetail() {
           </Table>
         )}
       </Card>
+
+      <PayoutAccountsCard shopId={id} branches={shop.branches || []} />
 
       <Modal open={Boolean(confirm)} title={confirm === "active" ? "Activate shop" : "Deactivate shop"} onClose={() => setConfirm(null)}>
         <p className="text-sm text-stone-600">

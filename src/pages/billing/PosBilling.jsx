@@ -13,7 +13,7 @@ import BranchSelect from "../../Components/common/BranchSelect";
 import CustomerPicker from "../../Components/billing/CustomerPicker";
 import ProductPicker from "../../Components/billing/ProductPicker";
 import OldGoldRows from "../../Components/billing/OldGoldRows";
-import PaymentRows from "../../Components/billing/PaymentRows";
+import PaymentRows, { RAZORPAY_MODE } from "../../Components/billing/PaymentRows";
 import QuoteSummary from "../../Components/billing/QuoteSummary";
 
 /** Prefill from a mobile-app booking passed via navigate("/billing", { state: { booking } }). */
@@ -127,12 +127,14 @@ export default function PosBilling() {
         ...bill,
         customer_id: customer.customer_id,
         payments: payments
-          .filter((p) => Number(p.amount) > 0)
+          .filter((p) => Number(p.amount) > 0 && p.payment_mode !== RAZORPAY_MODE)
           .map((p) => ({ payment_mode: p.payment_mode, amount: Number(p.amount), reference: p.reference || null })),
         notes: notes || null,
         booking_id: init.bookingId || undefined,
       });
-      navigate(`/billing/invoices/${invoice.invoice_id}`, { replace: true });
+      const viaRazorpay = payments.filter((p) => p.payment_mode === RAZORPAY_MODE).reduce((s, p) => s + Number(p.amount || 0), 0);
+      const collect = Math.min(Math.round(viaRazorpay * 100) / 100, Number(invoice.balance_amount || 0));
+      navigate(`/billing/invoices/${invoice.invoice_id}${collect >= 1 ? `?razorpay=${collect}` : ""}`, { replace: true });
     } catch (err) {
       setSaveError(apiError(err, "Unable to create invoice"));
     } finally {
@@ -220,7 +222,7 @@ export default function PosBilling() {
 
         <div className="flex flex-col gap-4 xl:sticky xl:top-20">
           <QuoteSummary quote={visibleQuote} loading={quoteState.loading} error={hasItems ? quoteState.error : ""} />
-          <PaymentRows rows={payments} onChange={setPayments} total={visibleQuote?.grand_total || 0} />
+          <PaymentRows rows={payments} onChange={setPayments} total={visibleQuote?.grand_total || 0} allowRazorpay />
           <ErrorBox message={saveError} />
           <Button onClick={generate} disabled={saving || !hasItems || !customer || quoteState.loading || Boolean(quoteState.error)} className="py-3 text-sm">
             {saving ? "Generating invoice..." : "Generate invoice"}

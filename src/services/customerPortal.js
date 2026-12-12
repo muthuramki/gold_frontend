@@ -104,3 +104,16 @@ export async function joinScheme(schemeId) {
 export async function payInstallment(enrollmentId, { amount, reference }) {
   return (await api.post(`${BASE}/my-schemes/${enrollmentId}/pay`, { amount, payment_mode: "upi", reference })).data
 }
+
+// ---- online payment (Razorpay Checkout); the server verifies and books it
+export async function getOnlinePayAvailable(enrollmentId) {
+  return Boolean(unwrap(await api.get(`${BASE}/my-schemes/${enrollmentId}/pay/online-available`))?.available)
+}
+
+export async function createOnlinePayOrder(enrollmentId, amount) {
+  return unwrap(await api.post(`${BASE}/my-schemes/${enrollmentId}/pay/order`, { amount }))
+}
+
+export async function verifyOnlinePayment(enrollmentId, response) {
+  return (await api.post(`${BASE}/my-schemes/${enrollmentId}/pay/verify`, response)).data
+}
