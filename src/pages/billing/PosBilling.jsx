@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { createInvoice, getQuote } from "../../services/billing";
-import { getEnrollments } from "../../services/enrollments";
+import { createInvoice, getQuote, getRedeemableSchemes } from "../../services/billing";
 import { useDebounced, useLoad } from "../../hooks/useLoad";
-import { apiError, formatINR } from "../../utils/format";
+import { apiError, formatGrams, formatINR } from "../../utils/format";
 import { isBranchLocked } from "../../utils/staffScope";
 import { INPUT } from "../../Components/common/styles";
 import { Button, Card, ErrorBox, Field, PageHeader } from "../../Components/common/ui";
@@ -41,6 +40,7 @@ export default function PosBilling() {
   const [oldGold, setOldGold] = useState([]);
   const [discount, setDiscount] = useState("");
   const [redeemId, setRedeemId] = useState("");
+  const [redeemAmount, setRedeemAmount] = useState("");
   const [payments, setPayments] = useState([{ payment_mode: "cash", amount: "", reference: "" }]);
   const [notes, setNotes] = useState(booking ? `Booking ${booking.booking_number}` : "");
   const [quote, setQuote] = useState(null);
@@ -50,10 +50,13 @@ export default function PosBilling() {
 
   const branchReady = locked || Boolean(branchId);
 
-  // Completed (matured) schemes of the selected customer, for redemption.
+  // Matured schemes of the selected customer that still have value left, for redemption.
   const { data: matured } = useLoad(
-    () => (customer ? getEnrollments({ customer_id: customer.customer_id, status: "completed", page_size: 50 }) : Promise.resolve(null)),
-    [customer?.customer_id],
+    () =>
+      customer && branchReady
+        ? getRedeemableSchemes({ customer_id: customer.customer_id, branch_id: locked ? undefined : branchId })
+        : Promise.resolve(null),
+    [customer?.customer_id, branchReady, branchId],
   );
 
   const bill = useMemo(
@@ -70,8 +73,10 @@ export default function PosBilling() {
         })),
       discount_amount: Number(discount || 0),
       redeem_enrollment_id: redeemId ? Number(redeemId) : undefined,
+      // empty = use as much of the scheme as this bill needs; the rest stays in the scheme
+      redeem_amount: redeemId && redeemAmount !== "" ? Number(redeemAmount) : undefined,
     }),
-    [locked, branchId, items, oldGold, discount, redeemId],
+    [locked, branchId, items, oldGold, discount, redeemId, redeemAmount],
   );
   const debouncedBill = useDebounced(bill, 450);
 
@@ -114,6 +119,7 @@ export default function PosBilling() {
   const changeCustomer = (c) => {
     setCustomer(c);
     setRedeemId("");
+    setRedeemAmount("");
   };
 
   const generate = async () => {
@@ -143,6 +149,13 @@ export default function PosBilling() {
   };
 
   const maturedItems = matured?.items || [];
+
+  // The invoice button appears only when the payment rows cover the bill exactly
+  // (Razorpay QR / link rows count: they are collected on the invoice page right after).
+  const grandTotal = Number(visibleQuote?.grand_total || 0);
+  const enteredTotal = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const balanceDue = Math.round((grandTotal - enteredTotal) * 100) / 100;
+  const paymentBlocked = balanceDue !== 0;
 
   return (
     <div className="px-1 py-2 flex flex-col gap-4">
@@ -205,15 +218,38 @@ export default function PosBilling() {
               <input type="number" min="0" step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0.00" className={INPUT} />
             </Field>
             <Field label="Redeem matured scheme">
-              <select value={redeemId} onChange={(e) => setRedeemId(e.target.value)} className={INPUT} disabled={!customer}>
+              <select
+                value={redeemId}
+                onChange={(e) => {
+                  setRedeemId(e.target.value);
+                  setRedeemAmount("");
+                }}
+                className={INPUT}
+                disabled={!customer}
+              >
                 <option value="">{!customer ? "Select a customer first" : maturedItems.length ? "Do not redeem" : "No matured schemes"}</option>
                 {maturedItems.map((e) => (
                   <option key={e.enrollment_id} value={e.enrollment_id}>
-                    {e.enrollment_number} · {e.scheme_name} · {formatINR(e.total_paid_amount)}
+                    {e.enrollment_number} · {e.scheme_name} · balance {formatINR(e.balance_amount)}
+                    {e.is_gold ? ` (${formatGrams(e.balance_grams)})` : ""}
                   </option>
                 ))}
               </select>
             </Field>
+            {redeemId && (
+              <Field label="Use from scheme (₹)">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={redeemAmount}
+                  onChange={(e) => setRedeemAmount(e.target.value)}
+                  placeholder={`Auto: up to ${formatINR(maturedItems.find((m) => String(m.enrollment_id) === redeemId)?.balance_amount)}`}
+                  className={INPUT}
+                />
+                <p className="mt-1 text-[11px] text-stone-500">Leave empty to use what this bill needs. Anything not used stays in the scheme.</p>
+              </Field>
+            )}
             <Field label="Notes" className="md:col-span-2">
               <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional notes on the invoice" className={INPUT} />
             </Field>
@@ -223,10 +259,26 @@ export default function PosBilling() {
         <div className="flex flex-col gap-4 xl:sticky xl:top-20">
           <QuoteSummary quote={visibleQuote} loading={quoteState.loading} error={hasItems ? quoteState.error : ""} />
           <PaymentRows rows={payments} onChange={setPayments} total={visibleQuote?.grand_total || 0} allowRazorpay />
+          {visibleQuote && balanceDue > 0 && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-800">
+              Enter {formatINR(balanceDue)} more in payments to generate the invoice.
+            </p>
+          )}
+          {balanceDue < 0 && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-700">
+              Payments are {formatINR(-balanceDue)} more than the bill. Reduce the amount.
+            </p>
+          )}
           <ErrorBox message={saveError} />
-          <Button onClick={generate} disabled={saving || !hasItems || !customer || quoteState.loading || Boolean(quoteState.error)} className="py-3 text-sm">
-            {saving ? "Generating invoice..." : "Generate invoice"}
-          </Button>
+          {visibleQuote && !paymentBlocked && (
+            <Button
+              onClick={generate}
+              disabled={saving || !customer || quoteState.loading || Boolean(quoteState.error) || Number(visibleQuote.unused_credit) > 0}
+              className="py-3 text-sm"
+            >
+              {saving ? "Generating invoice..." : "Generate invoice"}
+            </Button>
+          )}
         </div>
       </div>
     </div>

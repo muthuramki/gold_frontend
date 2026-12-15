@@ -10,6 +10,11 @@ export async function getQuote(bill) {
   return unwrap(await api.post("/api/v1/billing/quote", bill))
 }
 
+// Matured schemes of a customer that still have value left (a scheme can be used over several bills).
+export async function getRedeemableSchemes(params) {
+  return unwrap(await api.get("/api/v1/billing/redeemable-schemes", { params })) || { items: [] }
+}
+
 export async function createInvoice(payload) {
   return unwrap(await api.post("/api/v1/billing/invoices", payload))
 }

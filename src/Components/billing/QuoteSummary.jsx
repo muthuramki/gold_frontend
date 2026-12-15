@@ -56,12 +56,24 @@ export default function QuoteSummary({ quote, loading, error }) {
               </p>
             ))}
             {Number(quote.scheme_adjustment) > 0 && (
-              <Row label={`Scheme ${quote.scheme?.enrollment_number || ""}`} value={quote.scheme_adjustment} negative />
+              <Row label={`Scheme ${quote.scheme?.enrollment_number || ""} used`} value={quote.scheme_adjustment} negative />
+            )}
+            {quote.scheme && (
+              <p className="text-[11px] text-emerald-700 pl-2">
+                Left in scheme after this bill: {formatINR(quote.scheme.balance_after_amount)}
+                {quote.scheme.is_gold ? ` (${formatGrams(quote.scheme.balance_after_grams)})` : ""}
+              </p>
             )}
             {Number(quote.discount_amount) > 0 && <Row label="Discount" value={quote.discount_amount} negative />}
             <Row label="Net payable" value={quote.net_payable} />
             <Row label="Round off" value={quote.round_off} muted />
           </div>
+          {Number(quote.unused_credit) > 0 && (
+            <p className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-[12px] font-semibold text-red-700">
+              Old gold value is {formatINR(quote.unused_credit)} more than this bill. Add more items so the customer does not
+              lose it.
+            </p>
+          )}
           <div className="flex justify-between items-center rounded-xl bg-[#FFF8EC] border border-[#F0D9A0] px-3 py-2">
             <span className="text-[12px] font-bold text-[#8a6114]">Grand total</span>
             <span className="text-lg font-black text-[#8a6114]">{formatINR(quote.grand_total)}</span>
