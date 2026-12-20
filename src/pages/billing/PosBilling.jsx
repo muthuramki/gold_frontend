@@ -180,7 +180,7 @@ export default function PosBilling() {
             </div>
           </Card>
 
-          <ProductPicker branchId={branchId} ready={branchReady} onAdd={addItem} />
+          <ProductPicker branchId={branchId} ready={branchReady} onAdd={addItem} billItems={items} />
 
           <Card title={`Bill items (${items.length})`} bodyClassName="p-4">
             {items.length === 0 ? (

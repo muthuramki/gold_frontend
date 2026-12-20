@@ -1,7 +1,5 @@
-﻿import { NavLink, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import api from "../services/api";
-import { logout as logoutAction } from "../store/slices/authSlice";
+﻿import { NavLink } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { normalizeRoleNames } from "../utils/roleUtils";
 
 import Dashboard from "../assets/Icon/dashboard.svg";
@@ -13,7 +11,6 @@ import Customer from "../assets/Icon/customer.svg";
 import Report from "../assets/Icon/report.svg";
 import Setting from "../assets/Icon/setting.svg";
 import Logo from "../assets/Icon/logo.svg";
-import Logout from "../assets/Icon/Logout.svg";
 import { BadgeCheck, CalendarCheck, FileText, PiggyBank, Receipt, TrendingUp, ShoppingBag } from "lucide-react";
 import { Heart, Home, IndianRupee, MapPin, ShoppingCart, UserRound } from "lucide-react";
 import { Boxes, Store, Tag } from "lucide-react";
@@ -153,28 +150,10 @@ function NavItem({ item }) {
 }
 
 export default function Sidebar({ isOpen, setIsOpen }) {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
   const roleNames = normalizeRoleNames(user);
 
   const activeNav = navConfig.find((config) => roleNames.includes(config.role)) ?? navConfig[0];
-
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem("access_token");
-      await api.post(
-        "/api/v1/auth/logout",
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-    } catch (err) {
-      console.error("Logout API error:", err);
-    } finally {
-      dispatch(logoutAction());
-      navigate("/login", { replace: true });
-    }
-  };
 
   return (
     <>
@@ -205,15 +184,6 @@ export default function Sidebar({ isOpen, setIsOpen }) {
           {activeNav.management.map((item) => <NavItem key={item.to} item={item} />)}
         </nav>
 
-        <div className="px-3 py-4 border-t border-white/10">
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-[#a89a8a] hover:bg-red-500/10 hover:text-red-400 transition-all duration-200"
-          >
-            <img src={Logout} alt="Logout" className="w-4 h-4 shrink-0 opacity-80" />
-            <span>Logout</span>
-          </button>
-        </div>
       </aside>
     </>
   );

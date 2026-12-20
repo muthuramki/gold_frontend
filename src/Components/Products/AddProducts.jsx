@@ -154,12 +154,13 @@ export default function AddProductPage() {
         making_charge_percent: Number(form.makingChargePercent || 0),
         wastage_percent: Number(form.wastagePercent || 0),
         huid: form.huid.trim().toUpperCase() || null,
+        barcode: form.barcode.trim() || null,
         description: form.description || null,
       };
       if (isEdit) {
         let imageUrl;
         if (imageFiles[0]) imageUrl = (await uploadProductImage(imageFiles[0], id)).image_url;
-        await updateProduct(id, { ...common, barcode: form.barcode.trim() || null, ...(imageUrl ? { image_url: imageUrl } : {}) });
+        await updateProduct(id, { ...common, ...(imageUrl ? { image_url: imageUrl } : {}) });
         navigate(`/products/${id}`);
       } else {
         const uploaded = await Promise.all(imageFiles.map((file) => uploadProductImage(file)));
@@ -242,11 +243,9 @@ export default function AddProductPage() {
                 <Field label="Making Charge (% — or ₹ flat if 100+)">
                   <input name="makingChargePercent" type="number" min="0" step="0.01" value={form.makingChargePercent} onChange={handleChange} placeholder="e.g. 12" className="field-input" />
                 </Field>
-                {isEdit && (
-                  <Field label="Barcode">
-                    <input name="barcode" value={form.barcode} onChange={handleChange} placeholder="Barcode / tag no." className="field-input" />
-                  </Field>
-                )}
+                <Field label="Barcode">
+                  <input name="barcode" value={form.barcode} onChange={handleChange} placeholder="Barcode / tag no. (scan or type)" className="field-input" />
+                </Field>
               </div>
             </Section>
 
