@@ -10,13 +10,14 @@ export async function updateSettingsProfile(payload) {
   return response.data?.data || {}
 }
 
-export async function getSettingsStore() {
-  const response = await api.get("/api/v1/settings/store")
+// params: { shop_id } (SUPER_ADMIN only; shop admins always get their own shop)
+export async function getSettingsStore(params = {}) {
+  const response = await api.get("/api/v1/settings/store", { params })
   return response.data?.data || {}
 }
 
-export async function updateSettingsStore(payload) {
-  const response = await api.put("/api/v1/settings/store", payload)
+export async function updateSettingsStore(payload, params = {}) {
+  const response = await api.put("/api/v1/settings/store", payload, { params })
   return response.data?.data || {}
 }
 

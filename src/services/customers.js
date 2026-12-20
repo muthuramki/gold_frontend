@@ -19,3 +19,13 @@ export async function createCustomer(payload) {
   const response = await api.post("/api/v1/customers", payload)
   return response.data?.data || {}
 }
+
+export async function updateCustomer(customerId, payload) {
+  const response = await api.put(`/api/v1/customers/${customerId}`, payload)
+  return response.data?.data || {}
+}
+
+export async function getCustomerHistory(customerId) {
+  const response = await api.get(`/api/v1/customers/${customerId}/history`)
+  return response.data?.data || null
+}

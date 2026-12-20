@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { getCatalogueProduct } from "../../services/customerPortal";
 import { useLoad } from "../../hooks/useLoad";
 import { assetUrl, formatGrams, formatINR, titleCase } from "../../utils/format";
 import { Button, Card, ErrorBox, Loading, PageHeader } from "../../Components/common/ui";
+import { WishlistButton } from "../../Components/customer/ProductTile";
+import { addToCart, useCart } from "../../utils/cart";
 
 function Row({ label, value, strong }) {
   return (
@@ -17,8 +20,16 @@ function Row({ label, value, strong }) {
 export default function CustomerProduct() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data: p, loading, error, reload } = useLoad(() => getCatalogueProduct(id), [id]);
+  const { data: p, loading, error, reload, setData } = useLoad(() => getCatalogueProduct(id), [id]);
   const b = p?.price_breakdown || {};
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+  const cart = useCart();
+  const inCart = cart.find((i) => String(i.product_id) === String(id));
+  const add = () => {
+    addToCart(p, qty);
+    setAdded(true);
+  };
 
   return (
     <div className="px-1 py-2 flex flex-col gap-4">
@@ -40,6 +51,26 @@ export default function CustomerProduct() {
             {p.description && <p className="mt-3 text-[12px] text-stone-600">{p.description}</p>}
           </Card>
           <div className="flex flex-col gap-4">
+            <Card bodyClassName="p-5 flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-stone-400">Today's price</p>
+                  <p className="text-2xl font-black text-[#C8942E]">{formatINR(b.total ?? p.price)}</p>
+                  <p className="text-[11px] text-stone-500">{p.purity} · {formatGrams(p.weight_grams)}{p.sku ? ` · ${p.sku}` : ""}</p>
+                </div>
+                <WishlistButton productId={p.product_id} active={p.in_wishlist} onChange={(v) => setData({ ...p, in_wishlist: v })} size={18} className="border border-[#EDE8DF]" />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={qty} onChange={(e) => { setQty(Number(e.target.value)); setAdded(false); }} className="h-9 border border-[#ECECEC] rounded-[10px] px-2 text-[12px]" aria-label="Quantity">
+                  {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>Qty {n}</option>)}
+                </select>
+                <Button onClick={add}><ShoppingBag size={14} /> Add to cart</Button>
+                {(added || inCart) && (
+                  <Button variant="outline" onClick={() => navigate("/customer/cart")}>Go to cart{inCart ? ` (${inCart.quantity})` : ""}</Button>
+                )}
+              </div>
+              <p className="text-[11px] text-stone-400">Reserve online and pay at the branch when you pick it up. The final bill uses the rate on the day of purchase.</p>
+            </Card>
             <Card title="Price breakdown (today)">
               <Row label={`Metal value (${formatGrams(b.weight_grams)} @ ${formatINR(b.rate_per_gram)}/g)`} value={b.metal_value} />
               <Row label={`Wastage / VA (${b.wastage_percent ?? 0}%)`} value={b.wastage_amount} />

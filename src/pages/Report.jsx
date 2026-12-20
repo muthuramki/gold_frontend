@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
+import { useSelector } from "react-redux"
+import { hasAnyRole } from "../utils/roleUtils"
+import { DayBook, GstReport, OldGoldReport, StockValuation } from "../Components/reports/AccountReports"
 import RevenueIcon from "../assets/Icon/toller_money.svg"
 import GoldIcon from "../assets/Icon/total_branch.svg"
 import CustomerIcon from "../assets/Icon/Customer_brown.svg"
@@ -37,7 +40,62 @@ function formatCurrency(value) {
   return `₹${number.toLocaleString("en-IN")}`
 }
 
-export default function ReportsAnalyticsPage() {
+const REPORT_TABS = [
+  { key: "overview", label: "Overview" },
+  { key: "gst", label: "GST report" },
+  { key: "daybook", label: "Day book" },
+  { key: "oldgold", label: "Old gold" },
+  { key: "valuation", label: "Stock valuation" },
+]
+
+const TAB_TITLES = {
+  gst: ["GST Report", "Invoice-wise taxable value, CGST and SGST (HSN 7113) for the period"],
+  daybook: ["Day Book", "Collections by payment mode, scheme installments and old gold for a day"],
+  oldgold: ["Old Gold Register", "Old gold taken in against invoices"],
+  valuation: ["Stock Valuation", "Stock on hand valued at today's live gold rate"],
+}
+
+export default function ReportsPage() {
+  const user = useSelector((state) => state.auth.user)
+  const isAdmin = hasAnyRole(user, ["SUPER_ADMIN", "SHOP_ADMIN", "BRANCH_ADMIN"])
+  const [tab, setTab] = useState("overview")
+  const active = isAdmin ? tab : "overview"
+
+  return (
+    <div className="flex flex-col gap-2">
+      {isAdmin && (
+        <div className="flex flex-wrap gap-2 px-4 pt-3 print:hidden">
+          {REPORT_TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-2 text-[12px] font-bold rounded-xl transition ${active === t.key ? "bg-[#C99A2E] text-white" : "bg-white border border-[#E7E0D3] text-stone-600 hover:bg-amber-50"}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {active === "overview" ? (
+        <ReportsAnalyticsPage />
+      ) : (
+        <div className="px-4 py-3 flex flex-col gap-4">
+          <div>
+            <h1 className="text-xl font-extrabold text-stone-800">{TAB_TITLES[active][0]}</h1>
+            <p className="text-xs font-medium text-stone-400 mt-1">{TAB_TITLES[active][1]}</p>
+          </div>
+          {active === "gst" && <GstReport />}
+          {active === "daybook" && <DayBook />}
+          {active === "oldgold" && <OldGoldReport />}
+          {active === "valuation" && <StockValuation />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ReportsAnalyticsPage() {
   const [chartFilter, setChartFilter] = useState("all")
   const [summary, setSummary] = useState({})
   const [trend, setTrend] = useState([])

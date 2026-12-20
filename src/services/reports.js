@@ -24,3 +24,24 @@ export async function getSchemeCollection() {
   const response = await api.get("/api/v1/reports/scheme-collection")
   return response.data?.data?.schemes || []
 }
+
+// Accounting reports (admins only). params: date_from, date_to, date, shop_id, branch_id
+export async function getGstReport(params = {}) {
+  const response = await api.get("/api/v1/reports/gst", { params })
+  return response.data?.data || null
+}
+
+export async function getDayBook(params = {}) {
+  const response = await api.get("/api/v1/reports/day-book", { params })
+  return response.data?.data || null
+}
+
+export async function getOldGoldReport(params = {}) {
+  const response = await api.get("/api/v1/reports/old-gold", { params })
+  return response.data?.data || null
+}
+
+export async function getStockValuation(params = {}) {
+  const response = await api.get("/api/v1/reports/stock-valuation", { params })
+  return response.data?.data || null
+}

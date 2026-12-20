@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import { addInvoicePayment, getInvoice } from "../../services/billing";
 import { useLoad } from "../../hooks/useLoad";
@@ -7,6 +7,7 @@ import { apiError, formatINR, PAYMENT_MODES } from "../../utils/format";
 import { INPUT } from "../../Components/common/styles";
 import { Button, Card, ErrorBox, Field, Loading, PageHeader } from "../../Components/common/ui";
 import InvoiceDocument from "../../Components/billing/InvoiceDocument";
+import RazorpayCollect from "../../Components/billing/RazorpayCollect";
 
 function CollectBalance({ invoice, onDone }) {
   const [form, setForm] = useState({ payment_mode: "cash", amount: String(invoice.balance_amount ?? ""), reference: "" });
@@ -57,6 +58,8 @@ export default function InvoiceView() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { data: invoice, loading, error, reload, setData } = useLoad(() => getInvoice(id), [id]);
+  const [params, setParams] = useSearchParams();
+  const autoRazorpay = Number(params.get("razorpay")) || null; // set by POS when part of the bill is to be paid by QR / link
 
   return (
     <div className="px-1 py-2 flex flex-col gap-4">
@@ -79,6 +82,12 @@ export default function InvoiceView() {
         <ErrorBox message={error} onRetry={reload} />
       ) : invoice ? (
         <>
+          <RazorpayCollect
+            invoice={invoice}
+            onInvoice={setData}
+            autoAmount={autoRazorpay}
+            onAutoDone={() => setParams({}, { replace: true })}
+          />
           {Number(invoice.balance_amount) > 0 && <CollectBalance key={invoice.paid_amount} invoice={invoice} onDone={setData} />}
           <InvoiceDocument invoice={invoice} />
         </>

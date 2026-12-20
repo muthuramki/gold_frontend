@@ -42,7 +42,25 @@ import MySchemeDetail from "../pages/customer/MySchemeDetail";
 import MyOrders from "../pages/customer/MyOrders";
 import MyOrder from "../pages/customer/MyOrder";
 import MyProfile from "../pages/customer/MyProfile";
+import Cart from "../pages/customer/Cart";
+import MyBookings from "../pages/customer/MyBookings";
+import Wishlist from "../pages/customer/Wishlist";
+import Addresses from "../pages/customer/Addresses";
+import Stores from "../pages/customer/Stores";
+import Profile from "../pages/Profile";
+import MySales from "../pages/billing/MySales";
+import ShopList from "../pages/shops/ShopList";
+import ShopForm from "../pages/shops/ShopForm";
+import ShopDetail from "../pages/shops/ShopDetail";
+import OffersPage from "../pages/Offers";
+import InventoryPage from "../pages/Inventory";
 import { hasAnyRole, getRoleHomePath } from "../utils/roleUtils";
+
+/** Signed-in users go to their role's home page, everyone else to /login. */
+function HomeRedirect() {
+  const user = useSelector((state) => state.auth.user);
+  return <Navigate to={user ? getRoleHomePath(user) : "/login"} replace />;
+}
 
 function RoleRoute({ allowedRoles = [], redirectPath }) {
   const user = useSelector((state) => state.auth.user);
@@ -76,6 +94,20 @@ export default function AppRoutes() {
             <Route path="/reports" element={<ReportPage />} />
           </Route>
 
+          {/* admin side: shops (super admin), offers, inventory */}
+          <Route element={<RoleRoute allowedRoles={["SUPER_ADMIN"]} />}>
+            <Route path="/shops" element={<ShopList />} />
+            <Route path="/shops/add" element={<ShopForm />} />
+            <Route path="/shops/:id" element={<ShopDetail />} />
+            <Route path="/shops/:id/edit" element={<ShopForm />} />
+          </Route>
+          <Route element={<RoleRoute allowedRoles={["SUPER_ADMIN", "SHOP_ADMIN"]} />}>
+            <Route path="/offers" element={<OffersPage />} />
+          </Route>
+          <Route element={<RoleRoute allowedRoles={["SUPER_ADMIN", "SHOP_ADMIN", "BRANCH_ADMIN"]} />}>
+            <Route path="/inventory" element={<InventoryPage />} />
+          </Route>
+
           <Route element={<RoleRoute allowedRoles={["SHOP_ADMIN"]} />}>
             <Route path="/shop_dashboard" element={<DashboardPage />} />
           </Route>
@@ -103,6 +135,8 @@ export default function AppRoutes() {
             <Route path="/enrollments/:id" element={<EnrollmentDetail />} />
             <Route path="/scheme-payments" element={<SchemePayments />} />
             <Route path="/bookings" element={<Bookings />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/my-sales" element={<MySales />} />
             <Route path="/sales_persons" element={<SalesPersonPage />}>
               <Route index element={<Sales />} />
               <Route path="add" element={<AddStaff />} />
@@ -113,6 +147,7 @@ export default function AppRoutes() {
               <Route index element={<Customer />} />
               <Route path="add" element={<AddCustomer />} />
               <Route path=":id" element={<CustomerDetail />} />
+              <Route path=":id/edit" element={<AddCustomer />} />
             </Route>
           </Route>
 
@@ -122,7 +157,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute allowedRoles={["STAFF"]} />}>
             <Route path="/staff/dashboard" element={<StaffDashboard />} />
-            <Route path="/staff/profile" element={<StaffDashboard />} />
+            <Route path="/staff/profile" element={<Navigate to="/profile" replace />} />
           </Route>
 
           <Route element={<RoleRoute allowedRoles={["CUSTOMER"]} />}>
@@ -135,11 +170,16 @@ export default function AppRoutes() {
             <Route path="/customer/orders" element={<MyOrders />} />
             <Route path="/customer/orders/:id" element={<MyOrder />} />
             <Route path="/customer/purchase-history" element={<Navigate to="/customer/orders" replace />} />
+            <Route path="/customer/cart" element={<Cart />} />
+            <Route path="/customer/bookings" element={<MyBookings />} />
+            <Route path="/customer/wishlist" element={<Wishlist />} />
+            <Route path="/customer/addresses" element={<Addresses />} />
+            <Route path="/customer/stores" element={<Stores />} />
           </Route>
         </Route>
 
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="*" element={<HomeRedirect />} />
       </Routes>
     </BrowserRouter>
   );

@@ -1,7 +1,5 @@
-﻿import { NavLink, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import api from "../services/api";
-import { logout as logoutAction } from "../store/slices/authSlice";
+﻿import { NavLink } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { normalizeRoleNames } from "../utils/roleUtils";
 
 import Dashboard from "../assets/Icon/dashboard.svg";
@@ -13,8 +11,12 @@ import Customer from "../assets/Icon/customer.svg";
 import Report from "../assets/Icon/report.svg";
 import Setting from "../assets/Icon/setting.svg";
 import Logo from "../assets/Icon/logo.svg";
-import Logout from "../assets/Icon/Logout.svg";
 import { BadgeCheck, CalendarCheck, FileText, PiggyBank, Receipt, TrendingUp, ShoppingBag } from "lucide-react";
+import { Heart, Home, IndianRupee, MapPin, ShoppingCart, UserRound } from "lucide-react";
+import { Boxes, Store, Tag } from "lucide-react";
+const SHOPS_ITEM = { label: "Shops", icon: Store, to: "/shops" };
+const INVENTORY_ITEM = { label: "Inventory", icon: Boxes, to: "/inventory" };
+const OFFERS_ITEM = { label: "Offers", icon: Tag, to: "/offers" };
 
 const BILLING_ITEMS = [
   { label: "Billing (POS)", icon: Receipt, to: "/billing", end: true },
@@ -30,8 +32,10 @@ const navConfig = [
     role: "SUPER_ADMIN",
     main: [
       { label: "Dashboard", icon: Dashboard, to: "/dashboard" },
+      SHOPS_ITEM,
       { label: "Branches", icon: Branch, to: "/branches" },
       { label: "Products", icon: Product, to: "/products" },
+      INVENTORY_ITEM,
       { label: "Sales Persons", icon: SalesPerson, to: "/sales_persons" },
       { label: "Schemes", icon: Scheme, to: "/schemes" },
       GOLD_RATE_ITEM,
@@ -39,6 +43,7 @@ const navConfig = [
     sales: BILLING_ITEMS,
     management: [
       { label: "Customers", icon: Customer, to: "/customers" },
+      OFFERS_ITEM,
       { label: "Reports", icon: Report, to: "/reports" },
       { label: "Settings", icon: Setting, to: "/settings" },
     ],
@@ -49,6 +54,7 @@ const navConfig = [
       { label: "Dashboard", icon: Dashboard, to: "/shop_dashboard" },
       { label: "Branches", icon: Branch, to: "/branches" },
       { label: "Products", icon: Product, to: "/products" },
+      INVENTORY_ITEM,
       { label: "Sales Persons", icon: SalesPerson, to: "/sales_persons" },
       { label: "Schemes", icon: Scheme, to: "/schemes" },
       GOLD_RATE_ITEM,
@@ -56,6 +62,7 @@ const navConfig = [
     sales: BILLING_ITEMS,
     management: [
       { label: "Customers", icon: Customer, to: "/customers" },
+      OFFERS_ITEM,
       { label: "Reports", icon: Report, to: "/reports" },
       { label: "Settings", icon: Setting, to: "/settings" },
     ],
@@ -67,10 +74,12 @@ const navConfig = [
       { label: "Staff", icon: SalesPerson, to: "/sales_persons" },
       { label: "Customers", icon: Customer, to: "/customers" },
       { label: "Products", icon: Product, to: "/products" },
+      INVENTORY_ITEM,
     ],
     sales: BILLING_ITEMS,
     management: [
       { label: "Reports", icon: Report, to: "/reports" },
+      { label: "My Profile", icon: UserRound, to: "/profile" },
     ],
   },
   {
@@ -79,23 +88,28 @@ const navConfig = [
       { label: "Dashboard", icon: Dashboard, to: "/staff/dashboard" },
       { label: "Customers", icon: Customer, to: "/customers" },
       { label: "Products", icon: Product, to: "/products" },
-      { label: "Sales", icon: SalesPerson, to: "/sales_persons" },
+      { label: "My Sales", icon: IndianRupee, to: "/my-sales" },
     ],
     sales: BILLING_ITEMS,
     management: [
-      { label: "Orders", icon: Report, to: "/reports" },
-      { label: "Profile", icon: Setting, to: "/staff/profile" },
+      { label: "Reports", icon: Report, to: "/reports" },
+      { label: "My Profile", icon: UserRound, to: "/profile" },
     ],
   },
   {
     role: "CUSTOMER",
     main: [
       { label: "Dashboard", icon: Dashboard, to: "/customer/dashboard" },
-      { label: "Products", icon: Product, to: "/customer/products" },
+      { label: "Jewellery", icon: Product, to: "/customer/products" },
+      { label: "Wishlist", icon: Heart, to: "/customer/wishlist" },
+      { label: "Cart", icon: ShoppingCart, to: "/customer/cart" },
+      { label: "My Bookings", icon: CalendarCheck, to: "/customer/bookings" },
       { label: "My Schemes", icon: PiggyBank, to: "/customer/schemes" },
       { label: "My Purchases", icon: ShoppingBag, to: "/customer/orders" },
     ],
     management: [
+      { label: "Store Locations", icon: MapPin, to: "/customer/stores" },
+      { label: "Addresses", icon: Home, to: "/customer/addresses" },
       { label: "Profile", icon: Setting, to: "/customer/profile" },
     ],
   },
@@ -136,28 +150,10 @@ function NavItem({ item }) {
 }
 
 export default function Sidebar({ isOpen, setIsOpen }) {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
   const roleNames = normalizeRoleNames(user);
 
   const activeNav = navConfig.find((config) => roleNames.includes(config.role)) ?? navConfig[0];
-
-  const handleLogout = async () => {
-    try {
-      const token = localStorage.getItem("access_token");
-      await api.post(
-        "/api/v1/auth/logout",
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-    } catch (err) {
-      console.error("Logout API error:", err);
-    } finally {
-      dispatch(logoutAction());
-      navigate("/login", { replace: true });
-    }
-  };
 
   return (
     <>
@@ -188,15 +184,6 @@ export default function Sidebar({ isOpen, setIsOpen }) {
           {activeNav.management.map((item) => <NavItem key={item.to} item={item} />)}
         </nav>
 
-        <div className="px-3 py-4 border-t border-white/10">
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-[#a89a8a] hover:bg-red-500/10 hover:text-red-400 transition-all duration-200"
-          >
-            <img src={Logout} alt="Logout" className="w-4 h-4 shrink-0 opacity-80" />
-            <span>Logout</span>
-          </button>
-        </div>
       </aside>
     </>
   );

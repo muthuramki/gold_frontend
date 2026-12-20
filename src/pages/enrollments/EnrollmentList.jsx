@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Plus, Search } from "lucide-react";
 import { getEnrollments } from "../../services/enrollments";
@@ -18,7 +18,9 @@ export default function EnrollmentList() {
   const user = useSelector((s) => s.auth.user);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [overdue, setOverdue] = useState(false);
+  const [searchParams] = useSearchParams();
+  // the dashboard links here with ?overdue=1
+  const [overdue, setOverdue] = useState(searchParams.get("overdue") === "1");
   const [page, setPage] = useState(1);
   const [showEnroll, setShowEnroll] = useState(false);
   const debounced = useDebounced(search.trim(), 350);

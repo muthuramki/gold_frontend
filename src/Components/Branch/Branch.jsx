@@ -5,7 +5,7 @@ import CustomerIcon from "../../assets/Icon/Customer_brown.svg"
 import RevenueIcon from "../../assets/Icon/toller_money.svg"
 import StaffIcon from "../../assets/Icon/staff.svg"
 import FilterIcon from "../../assets/Icon/Hamburger.svg"
-import PlusIcon from "../../assets/Icon/plus.svg"
+import PlusIcon from "../../assets/Icon/Plus.svg"
 import { getBranches, getBranchesSummary } from "../../services/branches"
 
 const STATUS_STYLES = { Active: "bg-emerald-50 text-emerald-600", "In Active": "bg-red-50 text-red-500", New: "bg-blue-50 text-blue-500" }

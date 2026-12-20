@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import CustomerIcon from "../../assets/Icon/Customer_brown.svg"
 import FilterIcon from "../../assets/Icon/Hamburger.svg"
-import PlusIcon from "../../assets/Icon/plus.svg"
+import PlusIcon from "../../assets/Icon/Plus.svg"
 import { getBranches } from "../../services/branches"
 import { getCustomers, getCustomersSummary } from "../../services/customers"
 

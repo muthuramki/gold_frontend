@@ -140,6 +140,15 @@ export default function InvoiceDocument({ invoice }) {
           <Total label="SGST @ 1.5%" value={invoice.sgst_amount} />
           {Number(invoice.old_gold_value) > 0 && <Total label="Less: old gold" value={invoice.old_gold_value} negative />}
           {Number(invoice.scheme_adjustment) > 0 && <Total label="Less: scheme redemption" value={invoice.scheme_adjustment} negative />}
+          {(invoice.scheme_redemptions || []).map((s) => (
+            <p key={s.enrollment_number} className="text-[10px] text-stone-500 text-right">
+              Scheme {s.enrollment_number}: used {formatINR(s.used_amount)}
+              {s.is_gold && Number(s.used_grams) > 0 ? ` (${formatGrams(s.used_grams)})` : ""} · left{" "}
+              {s.is_gold
+                ? `${formatGrams(s.balance_after_grams)}${Number(s.balance_after_bonus) > 0 ? ` + ${formatINR(s.balance_after_bonus)} bonus` : ""}`
+                : formatINR(s.balance_after_amount)}
+            </p>
+          ))}
           {Number(invoice.discount_amount) > 0 && <Total label="Less: discount" value={invoice.discount_amount} negative />}
           <div className="border-t border-stone-300 mt-1 pt-1">
             <Total label="Invoice total" value={invoice.total_amount} strong />
