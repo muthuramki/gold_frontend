@@ -1,4 +1,5 @@
 import api from "./api"
+import { shrinkImage } from "../utils/imageResize"
 
 export async function getProductCategories() {
   const response = await api.get("/api/v1/products/categories")
@@ -17,7 +18,7 @@ export async function createProduct(payload) {
 
 export async function uploadProductImage(file, productId) {
   const formData = new FormData()
-  formData.append("file", file)
+  formData.append("file", await shrinkImage(file))
   if (productId) formData.append("product_id", String(productId))
 
   const response = await api.post("/api/v1/products/upload-image", formData, {

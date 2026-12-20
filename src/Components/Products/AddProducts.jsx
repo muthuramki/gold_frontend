@@ -306,7 +306,7 @@ export default function AddProductPage() {
                 <p className="text-xs text-stone-500">
                   Drag & drop or <span className="text-[#C8942E] font-semibold underline">browse</span>
                 </p>
-                <p className="text-[10px] text-stone-400 mt-1">PNG, JPG up to 5MB</p>
+                <p className="text-[10px] text-stone-400 mt-1">PNG, JPG · big photos are resized automatically</p>
               </div>
               <input
                 ref={fileInputRef}
